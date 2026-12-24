@@ -32,7 +32,6 @@ pub fn load_remembered_google_user() -> Option<AuthUser> {
             return Some(u);
         }
     }
-    // Fallback: Check if individual user keys were stored from previous sessions
     let username = storage.get_item(KEY_USERNAME).ok()??;
     let email = storage.get_item(KEY_EMAIL).ok()?.filter(|e| !e.is_empty());
     let photo_url = storage.get_item(KEY_PHOTO_URL).ok()?.filter(|p| !p.is_empty());
@@ -84,7 +83,6 @@ pub fn save_auth_session(user: &AuthUser) {
             }
         }
     }
-    // Remember Google / citizen user details for fast one-click re-login
     if user.email.is_some() || user.photo_url.is_some() || !user.is_staff {
         save_remembered_google_user(user);
     }
@@ -160,7 +158,6 @@ pub fn clear_auth_session() {
 pub fn logout_and_clear_session(current_user: leptos::RwSignal<Option<AuthUser>>) {
     if let Some(user) = current_user.get() {
         let tok = user.token.clone();
-        // Conservar perfil recordado para el selector visual, pero sin token revocado
         if user.email.is_some() || user.photo_url.is_some() || !user.is_authority() {
             let mut remembered = user.clone();
             remembered.token = String::new();

@@ -127,10 +127,6 @@ class WastePointSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-# ---------------------------------------------------------------------------
-# Flota y rutas de recolección
-# ---------------------------------------------------------------------------
-
 MAX_ROUTE_VERTICES = 2000
 HEX_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
@@ -144,7 +140,6 @@ MAX_ROUTE_WAYPOINTS = 100
 
 
 def clean_lat_lng_list(value, min_len, max_len, label):
-    """Valida y normaliza una lista [[lat, lng], ...] (6 decimales ≈ 11 cm)."""
     if not isinstance(value, list):
         raise serializers.ValidationError("Debe ser una lista de pares [lat, lng].")
     if len(value) < min_len:
@@ -167,7 +162,6 @@ def clean_lat_lng_list(value, min_len, max_len, label):
 
 
 class TruckSerializer(serializers.ModelSerializer):
-    """Vista completa para autoridades (incluye placa y conductor)."""
     driver_username = serializers.CharField(source='driver.username', read_only=True, default=None)
 
     class Meta:
@@ -177,7 +171,6 @@ class TruckSerializer(serializers.ModelSerializer):
 
 
 class PublicTruckSerializer(serializers.ModelSerializer):
-    """Vista ciudadana: solo el código público, nunca placa ni conductor."""
 
     class Meta:
         model = Truck
@@ -243,7 +236,6 @@ class CollectionRouteSerializer(serializers.ModelSerializer):
         for attr, val in validated_data.items():
             setattr(instance, attr, val)
         instance.save()
-        # Si no se envían paradas (PATCH parcial) se conservan las actuales
         if stops_data is not None:
             self._replace_stops(instance, stops_data)
         return instance

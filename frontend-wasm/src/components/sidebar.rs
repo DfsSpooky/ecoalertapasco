@@ -89,7 +89,6 @@ pub fn Sidebar(
         if tot == 0 { 0 } else { (low_count() * 100) / tot }
     };
 
-    // Category counts and percentages for Donut Chart
     let mineria_count = move || domain_alerts.get().iter().filter(|a| a.category == EcoCategory::Mineria).count();
     let basura_count = move || domain_alerts.get().iter().filter(|a| a.category == EcoCategory::Basura).count();
     let agua_count = move || domain_alerts.get().iter().filter(|a| a.category == EcoCategory::Agua).count();
@@ -109,7 +108,6 @@ pub fn Sidebar(
     let riesgo_pct = move || { let t = total_count(); if t == 0 { 0.0 } else { (riesgo_count() as f64 * 100.0) / t as f64 } };
 
     view! {
-        // Mobile Backdrop Overlay for off-canvas drawer
         {move || (!is_collapsed.get()).then(|| view! {
             <div
                 class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 md:hidden animate-in fade-in duration-200"
@@ -117,7 +115,6 @@ pub fn Sidebar(
             ></div>
         })}
 
-        // Floating pill button to re-open sidebar when collapsed on desktop (Google Maps style)
         {move || is_collapsed.get().then(|| view! {
             <div class="hidden md:flex fixed top-3.5 left-3.5 z-30 items-center gap-2 animate-in fade-in duration-200">
                 <button
@@ -143,7 +140,6 @@ pub fn Sidebar(
                     <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
                 </button>
 
-                // Switch etiquetado visible cuando el sidebar está colapsado en desktop
                 <div class="bg-white/95 backdrop-blur-md rounded-xl shadow-[0_4px_16px_rgba(60,64,67,0.16)] border border-slate-200/90 px-2 py-1 flex items-center gap-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 pl-1">"Mapa:"</span>
                     <button
@@ -176,7 +172,6 @@ pub fn Sidebar(
             </div>
         })}
 
-        // Main Sidebar Container: Responsive off-canvas drawer on mobile, collapsible panel on desktop
         <aside
             class=move || {
                 if is_collapsed.get() {
@@ -186,7 +181,6 @@ pub fn Sidebar(
                 }
             }
         >
-            // Collapse Chevron button on the right edge (desktop only)
             <button
                 class="hidden md:flex absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white border border-slate-200/90 shadow-[0_2px_8px_rgba(60,64,67,0.22)] items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all z-40 cursor-pointer hover:scale-105"
                 title="Ocultar panel lateral"
@@ -195,9 +189,7 @@ pub fn Sidebar(
                 <i class="fa-solid fa-chevron-left text-xs"></i>
             </button>
 
-            // 1. Google-Style App Bar Header
             <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2.5 shrink-0">
-                // Brand Left
                 <div class="flex items-center space-x-2.5 min-w-0 flex-1">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center shadow-xs shrink-0 ring-1 ring-emerald-600/20">
                         <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -220,9 +212,7 @@ pub fn Sidebar(
                     </div>
                 </div>
 
-                // Right Profile & Help Buttons
                 <div class="flex items-center space-x-1.5 shrink-0">
-                    // Help Center Button
                     <button
                         class="w-8 h-8 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50/80 border border-slate-200/60 hover:border-blue-200 flex items-center justify-center transition cursor-pointer group"
                         title="Centro de Ayuda · Guía Ciudadana y SLA"
@@ -231,7 +221,6 @@ pub fn Sidebar(
                         <i class="fa-solid fa-circle-question text-slate-400 group-hover:text-blue-600 text-sm transition-transform group-hover:scale-110"></i>
                     </button>
 
-                    // If not logged in, show quick Acceder button in header
                     {move || current_user.get().is_none().then(|| view! {
                         <button
                             class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition flex items-center space-x-1 shadow-2xs cursor-pointer"
@@ -243,7 +232,6 @@ pub fn Sidebar(
                         </button>
                     })}
 
-                    // Mobile Close Drawer Button (Placed cleanly at the right corner)
                     <button
                         class="md:hidden w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 border border-slate-200/70 transition flex items-center justify-center cursor-pointer shadow-2xs"
                         title="Cerrar panel"
@@ -254,7 +242,6 @@ pub fn Sidebar(
                 </div>
             </div>
 
-            // User Session Banner (shown when user is authenticated)
             {move || current_user.get().map(|user| {
                 let initial = user.username.chars().next().unwrap_or('U').to_uppercase().to_string();
                 let is_auth = user.is_authority();
@@ -354,7 +341,6 @@ pub fn Sidebar(
                 }
             })}
 
-            // 1.5 Switch Dedicado de Mapa Apartado (Siempre visible en Sidebar)
             <div class="px-3.5 pt-2.5 pb-1">
                 <div class="bg-slate-100/90 border border-slate-200/80 rounded-2xl p-1.5 space-y-1">
                     <div class="flex items-center justify-between px-1">
@@ -398,7 +384,6 @@ pub fn Sidebar(
                 </div>
             </div>
 
-            // 2. Google Maps Search Bar
             <div class="px-3.5 pt-2.5 pb-2">
                 <div class="relative flex items-center">
                     <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 pointer-events-none"></i>
@@ -421,9 +406,7 @@ pub fn Sidebar(
                 </div>
             </div>
 
-            // 3. Quick Action Chips
             <div class="flex items-center space-x-2 px-3.5 pb-2.5 overflow-x-auto no-scrollbar">
-                // Report Action Chip
                 <button
                     class=move || {
                         if is_report_mode.get() {
@@ -458,7 +441,6 @@ pub fn Sidebar(
                     }}
                 </button>
 
-                // Transparency Portal Chip (solo en Mapa Ambiental)
                 {move || (active_domain.get() == AlertDomain::Ambiental).then(|| view! {
                     <button
                         class=move || {
@@ -478,7 +460,6 @@ pub fn Sidebar(
                     </button>
                 })}
 
-                // Authority Dashboard Chip (Restricted exclusively to authorized staff)
                 {move || {
                     let user_opt = current_user.get();
                     let is_authority = user_opt.as_ref().map(|u| u.is_authority()).unwrap_or(false);
@@ -507,7 +488,6 @@ pub fn Sidebar(
                 }}
             </div>
 
-            // Report Mode Helper Toast (if active)
             {move || is_report_mode.get().then(|| view! {
                 <div class="mx-3.5 mb-2 p-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center space-x-2 animate-in fade-in">
                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
@@ -515,9 +495,7 @@ pub fn Sidebar(
                 </div>
             })}
 
-            // 4. Scrollable Filter & Environmental Insights Body
             <div class="flex-1 overflow-y-auto px-3.5 space-y-4 pb-24 sm:pb-6">
-                // KPI Overview Cards
                 <div class="grid grid-cols-2 gap-2">
                     <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3 flex flex-col justify-between shadow-2xs">
                         <div class="flex items-center justify-between">
@@ -540,7 +518,6 @@ pub fn Sidebar(
                     </div>
                 </div>
 
-                // Visual Donut Chart & Category Breakdown (Replicating Flutter's MonthlyDonutChart)
                 <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3 space-y-2.5 shadow-2xs">
                     <div class="flex items-center justify-between text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                         <span class="flex items-center gap-1.5">
@@ -704,7 +681,6 @@ pub fn Sidebar(
                     })}
                 </div>
 
-                // Severity Distribution Bar
                 <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3 space-y-2 shadow-2xs">
                     <div class="flex items-center justify-between text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">
                         <span>"Distribución de Severidad"</span>
@@ -731,7 +707,6 @@ pub fn Sidebar(
                     </div>
                 </div>
 
-                // Estado del Reporte (Filtro Replicado de Flutter)
                 <div class="space-y-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-0.5">
                         "Estado del Reporte"
@@ -788,7 +763,6 @@ pub fn Sidebar(
                     </div>
                 </div>
 
-                // Rango Temporal (Filtro Replicado de Flutter)
                 <div class="space-y-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-0.5">
                         "Rango Temporal"
@@ -845,7 +819,6 @@ pub fn Sidebar(
                     </div>
                 </div>
 
-                // Category Filter Chips
                 <div class="space-y-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-0.5">
                         "Categoría de Impacto"
@@ -883,7 +856,6 @@ pub fn Sidebar(
                     </div>
                 </div>
 
-                // Severity Filter (Segmented Button)
                 <div class="space-y-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-0.5">
                         "Nivel de Severidad"
@@ -917,7 +889,6 @@ pub fn Sidebar(
                     </div>
                 </div>
 
-                // District Filter (Google Chips)
                 <div class="space-y-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-0.5">
                         "Distrito Municipal"
@@ -957,7 +928,6 @@ pub fn Sidebar(
 
             </div>
 
-            // 5. Production Live Sync Status Footer
             <div class="px-4 py-2.5 pb-safe border-t border-slate-100 bg-slate-50/90 text-[10.5px] text-slate-500 flex items-center justify-between shrink-0">
                 <span class="font-semibold text-slate-600">"EcoAlerta · Pasco"</span>
                 <button

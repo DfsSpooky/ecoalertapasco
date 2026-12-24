@@ -1,4 +1,3 @@
-// Service Worker para EcoAlerta Pasco (PWA, Offline Fallback & Web Push Serenazgo)
 const CACHE_NAME = 'ecoalerta-cache-v2.4';
 const STATIC_ASSETS = [
   '/',
@@ -32,13 +31,10 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // Solo interceptar peticiones del mismo origen (archivos estáticos de EcoAlerta).
-  // Ignorar completamente llamadas a APIs externas (Nominatim, OpenStreetMap tiles, CDNs) y a la API Django (/api/)
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || event.request.method !== 'GET') {
     return;
   }
 
-  // Network-first con fallback seguro a caché para assets estáticos locales
   event.respondWith(
     fetch(event.request)
       .then(response => {

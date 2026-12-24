@@ -56,7 +56,6 @@ PRIVATE_EVIDENCE_DIR = os.path.join(settings.BASE_DIR, 'private_media', 'evidenc
 
 
 def _resolve_private_evidence_path(raw_url_or_name: str) -> str | None:
-    """Resuelve una ruta segura dentro de PRIVATE_EVIDENCE_DIR sin permitir traversal."""
     if not raw_url_or_name:
         return None
     cleaned = str(raw_url_or_name).strip().split('?')[0]
@@ -78,7 +77,6 @@ ALLOWED_CAPTURE_SOURCES = {'live_camera', 'camera_input', 'authority', 'gallery'
 
 
 def _extract_evidence_key(img_ref: str) -> str:
-    """Extrae el nombre de archivo normalizado de una URL o ruta de evidencia."""
     raw = str(img_ref or '').strip().split('?')[0]
     if 'uploads/' in raw:
         return os.path.basename(raw.split('uploads/')[-1])
@@ -86,10 +84,6 @@ def _extract_evidence_key(img_ref: str) -> str:
 
 
 def _compute_dhash_from_pil(img: Image.Image) -> str:
-    """
-    Calcula un hash perceptual dHash de 64 bits (16 hex) resistente a recortes leves,
-    recompresión o reescalado. Retorna '' si la imagen es uniforme/sin contraste.
-    """
     gray = img.convert('L').resize((9, 8), Image.Resampling.LANCZOS)
     pixels = list(gray.getdata())
     if not pixels or (max(pixels) - min(pixels)) < 8 or len(set(pixels)) < 4:
@@ -105,7 +99,6 @@ def _compute_dhash_from_pil(img: Image.Image) -> str:
 
 
 def _compute_fingerprints_from_bytes(image_bytes: bytes) -> tuple[str, str]:
-    """Calcula SHA-256 exacto y dHash perceptual a partir de los bytes de imagen."""
     sha256_hex = hashlib.sha256(image_bytes).hexdigest()
     phash_hex = ''
     try:
@@ -118,14 +111,12 @@ def _compute_fingerprints_from_bytes(image_bytes: bytes) -> tuple[str, str]:
 
 
 def _hamming_distance_hex(h1: str, h2: str) -> int:
-    """Distancia de Hamming entre dos hashes hexadecimales de 64 bits."""
     if not h1 or not h2 or len(h1) != len(h2):
         return 64
     return (int(h1, 16) ^ int(h2, 16)).bit_count()
 
 
 def _resolve_local_evidence_bytes(img_ref: str) -> bytes | None:
-    """Lee bytes de una evidencia local (privada o MEDIA_ROOT/uploads) si existe."""
     if not img_ref:
         return None
     s = str(img_ref).strip()
@@ -145,7 +136,6 @@ def _resolve_local_evidence_bytes(img_ref: str) -> bytes | None:
 
 
 def _resolve_evidence_metadata(img_ref: str) -> dict:
-    """Obtiene sha256, phash y capture_source desde caché o calculándolos del archivo local."""
     key = _extract_evidence_key(img_ref)
     cached = cache.get(f"upload_meta_{key}") if key else None
     if isinstance(cached, dict) and cached.get('sha256'):
@@ -158,10 +148,6 @@ def _resolve_evidence_metadata(img_ref: str) -> dict:
 
 
 def _find_duplicate_evidence_alert(sha256: str, phash: str, exclude_id=None):
-    """
-    Busca si una fotografía idéntica (SHA-256) o visualmente equivalente (dHash <= 6 bits)
-    ya fue registrada en otra alerta previa.
-    """
     if not sha256 and not phash:
         return None
     qs = Alert.objects.all()
@@ -184,7 +170,6 @@ def _find_duplicate_evidence_alert(sha256: str, phash: str, exclude_id=None):
 
 
 class IsAlertAuthority(permissions.BasePermission):
-    """Permite acciones de gestión a personal ambiental (is_staff), Serenazgo o superadmin."""
 
     def has_permission(self, request, view):
         user = request.user
@@ -244,11 +229,6 @@ class LoginRateThrottle(SimpleRateThrottle):
 
 
 def compute_sync_etag(user) -> tuple[str, set[int]]:
-    """
-    Calcula una huella criptográfica ligera (ETag) del estado actual del mapa
-    (alertas vigentes, puntos de acopio y respaldos del usuario autenticado) en una fracción
-    de milisegundo sin hidratar modelos completos ni ejecutar serializadores.
-    """
     h = hashlib.sha256()
     now = timezone.now()
 
@@ -292,12 +272,10 @@ def compute_sync_etag(user) -> tuple[str, set[int]]:
     for w_row in waste_rows:
         h.update(repr(w_row).encode('utf-8'))
 
-    # Las rutas publicadas cambian el ETag cuando se editan (updated_at) o se publican/retiran
     route_rows = CollectionRoute.objects.filter(is_active=True).order_by('id').values_list('id', 'updated_at')
     for r_row in route_rows:
         h.update(repr(('route',) + tuple(r_row)).encode('utf-8'))
 
-    # Turnos abiertos: cambian con cada posición GPS para que el modo HTTP de respaldo vea moverse al camión
     for run_row in public_open_runs_queryset().values_list('id', 'status', 'last_position_at'):
         h.update(repr(('run',) + tuple(run_row)).encode('utf-8'))
 
@@ -312,11 +290,6 @@ def compute_sync_etag(user) -> tuple[str, set[int]]:
 
 
 class SyncMapDataView(APIView):
-    """
-    Endpoint unificado de Smart Polling condicional para producción (GET /api/sync/).
-    - Si el ETag del cliente coincide con el estado actual en BD, responde HTTP 304 Not Modified (0 bytes).
-    - Si hubo cambios (o es carga inicial), retorna alertas vigentes + puntos de acopio + nuevo ETag en un solo viaje HTTP.
-    """
     permission_classes = [permissions.AllowAny]
     throttle_classes = [SyncRateThrottle]
 
@@ -370,8 +343,7 @@ class SyncMapDataView(APIView):
 
 
 def calculate_distance_meters(lat1, lon1, lat2, lon2):
-    """Calcula la distancia geodésica en metros entre dos coordenadas usando Haversine."""
-    R = 6371000  # Radio medio de la Tierra en metros
+    R = 6371000
     phi1 = math.radians(lat1)
     phi2 = math.radians(lat2)
     delta_phi = math.radians(lat2 - lat1)
@@ -389,7 +361,6 @@ class AlertViewSet(viewsets.ModelViewSet):
     serializer_class = AlertSerializer
 
     def get_permissions(self):
-        # Crear, confirmar o ver evidencia privada requiere usuario autenticado; modificar o eliminar requiere autoridad del dominio
         if self.action in ['create', 'confirm', 'evidence']:
             return [permissions.IsAuthenticated()]
         if self.action in ['partial_update', 'update', 'destroy']:
@@ -397,7 +368,6 @@ class AlertViewSet(viewsets.ModelViewSet):
         return [permissions.AllowAny()]
 
     def get_throttles(self):
-        # Aplicar Rate Limiting (máximo 10 reportes por hora por usuario) en la creación
         if self.action == 'create':
             return [AlertCreateRateThrottle()]
         return super().get_throttles()
@@ -427,7 +397,6 @@ class AlertViewSet(viewsets.ModelViewSet):
         new_category = serializer.validated_data.get('category')
         domain = 'ciudadana' if new_category in Alert.CITIZEN_CATEGORIES else 'ambiental'
 
-        # 1. Anti-spam Cooldown: Al menos 60 segundos entre reportes de un mismo usuario no-autoridad
         if user.is_authenticated and not (user.is_staff or is_serenazgo(user)):
             last_alert = Alert.objects.filter(reported_by=user).order_by('-created_at').first()
             if last_alert:
@@ -438,7 +407,6 @@ class AlertViewSet(viewsets.ModelViewSet):
                         'detail': f'Debes esperar {wait_sec} segundos antes de enviar otro reporte.'
                     })
 
-        # 2. Detección de duplicados espaciales (50m/48h ambiental; 30m/2h ciudadana)
         new_lat = serializer.validated_data.get('latitude')
         new_lng = serializer.validated_data.get('longitude')
         new_title = serializer.validated_data.get('title', '').strip()
@@ -466,7 +434,6 @@ class AlertViewSet(viewsets.ModelViewSet):
                         'detail': f"Ya existe un reporte similar en esta zona ('{existing.title}'). Evitemos duplicar incidentes."
                     })
 
-        # 3. Validación de evidencia fotográfica, unicidad (SHA-256 + dHash) y ubicación GPS según dominio
         is_authority = can_manage_domain(user, domain)
         img1 = serializer.validated_data.get('image_url')
         img2 = serializer.validated_data.get('image_url_2')
@@ -576,7 +543,6 @@ class AlertViewSet(viewsets.ModelViewSet):
         now = timezone.now()
         now_str = now.strftime("%Y-%m-%d %H:%M")
         if domain == 'ciudadana':
-            # En Seguridad Ciudadana el denunciante se guarda internamente, pero la bitácora pública es anónima
             history_log = f"{now_str}|Reportado por Vecino Anónimo"
         else:
             user_str = user.username if user.is_authenticated else "Ciudadano"
@@ -601,7 +567,6 @@ class AlertViewSet(viewsets.ModelViewSet):
                 'expires_at': now + timedelta(hours=Alert.CITIZEN_TTL_HOURS),
             })
 
-        # Blindaje contra Mass Assignment / Escalada de privilegios
         if not can_manage_domain(user, domain):
             extra_kwargs.update({
                 'status': 'pending',
@@ -630,7 +595,6 @@ class AlertViewSet(viewsets.ModelViewSet):
         target_district = serializer.validated_data.get('district', old_district)
         target_res_comment = serializer.validated_data.get('resolution_comment', instance.resolution_comment)
 
-        # Sincronizar fecha de resolución en una sola escritura atómica
         if target_status == 'solved' and not instance.resolved_at:
             resolved_at_val = timezone.now()
         elif target_status != 'solved' and instance.resolved_at:
@@ -638,7 +602,6 @@ class AlertViewSet(viewsets.ModelViewSet):
         else:
             resolved_at_val = instance.resolved_at
 
-        # Bitácora
         log_entries = []
         user_str = self.request.user.username if self.request.user.is_authenticated else "Autoridad"
         now_str = timezone.now().strftime("%Y-%m-%d %H:%M")
@@ -670,7 +633,6 @@ class AlertViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get'], url_path=r'evidence/(?P<slot>[12])', permission_classes=[permissions.IsAuthenticated])
     def evidence(self, request, pk=None, slot='1'):
-        """Sirve de forma autenticada la evidencia privada ciudadana exclusivamente para Serenazgo, superadmin o autor."""
         alert = self.get_object()
         if alert.hide_media_public and not can_view_private_evidence(request.user, alert):
             raise PermissionDenied("Solo personal de Serenazgo autorizado puede acceder a esta evidencia privada.")
@@ -681,7 +643,6 @@ class AlertViewSet(viewsets.ModelViewSet):
 
         target_path = _resolve_private_evidence_path(raw_url)
         if not target_path or not os.path.exists(target_path):
-            # Compatibilidad si la evidencia quedó almacenada en MEDIA_ROOT/uploads
             filename = os.path.basename(str(raw_url).split('?')[0])
             fallback_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, 'uploads', filename))
             uploads_base = os.path.abspath(os.path.join(settings.MEDIA_ROOT, 'uploads'))
@@ -701,7 +662,6 @@ class AlertViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated], throttle_classes=[AlertConfirmRateThrottle])
     def confirm(self, request, pk=None):
-        """Permite a ciudadanos confirmar o apoyar un reporte existente (+1)."""
         with transaction.atomic():
             alert = self.get_object()
             user = request.user
@@ -711,7 +671,6 @@ class AlertViewSet(viewsets.ModelViewSet):
                     'detail': 'Esta alerta efímera ya expiró y no admite nuevas confirmaciones.'
                 })
 
-            # Prevención de Auto-respaldo / Manipulación ciudadana
             if alert.reported_by_id and alert.reported_by_id == user.id and not can_manage_domain(user, alert.domain):
                 raise ValidationError({
                     'detail': 'No puedes respaldar tu propia denuncia o alerta.'
@@ -734,7 +693,6 @@ class AlertViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
     def export_csv(self, request):
-        """Exporta las alertas en formato CSV con codificación UTF-8 para Excel."""
         import csv
         from django.http import HttpResponse
 
@@ -748,7 +706,7 @@ class AlertViewSet(viewsets.ModelViewSet):
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         fname = 'seguridad_ciudadana_pasco.csv' if domain == 'ciudadana' else 'ecoalerta_reportes_pasco.csv'
         response['Content-Disposition'] = f'attachment; filename="{fname}"'
-        response.write('\ufeff'.encode('utf8'))  # BOM para Excel
+        response.write('\ufeff'.encode('utf8'))
 
         writer = csv.writer(response)
         writer.writerow([
@@ -792,7 +750,6 @@ class WastePointViewSet(viewsets.ModelViewSet):
         return [permissions.AllowAny()]
 
     def perform_update(self, serializer):
-        # Ciudadanos autenticados solo pueden reportar el nivel de llenado actual del contenedor
         if not self.request.user.is_staff:
             disallowed_fields = set(serializer.validated_data.keys()) - {'fill_level'}
             if disallowed_fields:
@@ -801,7 +758,6 @@ class WastePointViewSet(viewsets.ModelViewSet):
 
 
 class IsStaffOrReadOnly(permissions.BasePermission):
-    """Lectura pública; escritura solo para autoridad municipal (is_staff)."""
 
     def has_permission(self, request, view):
         if request.method in permissions.SAFE_METHODS:
@@ -819,11 +775,6 @@ def published_routes_queryset():
 
 
 class CollectionRouteViewSet(viewsets.ModelViewSet):
-    """
-    Rutas de recolección (`/api/routes/`).
-    - Ciudadanos: ven solo las rutas publicadas.
-    - Autoridad: CRUD completo, incluidas rutas en borrador (`is_active=False`).
-    """
     serializer_class = CollectionRouteSerializer
     permission_classes = [IsStaffOrReadOnly]
 
@@ -849,10 +800,6 @@ class CollectionRouteViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'])
     def snap(self, request):
-        """
-        `POST /api/routes/snap/` (solo autoridad): `{"waypoints": [[lat, lng], ...]}` →
-        trazo ajustado a calles con distancia y duración estimadas.
-        """
         from .road_snapping import SnapError, snap_waypoints
         from .serializers import MAX_ROUTE_WAYPOINTS, clean_lat_lng_list
 
@@ -868,12 +815,6 @@ class CollectionRouteViewSet(viewsets.ModelViewSet):
 
 
 class TruckViewSet(viewsets.ModelViewSet):
-    """
-    Flota de camiones (`/api/trucks/`).
-    - Ciudadanos: código público y tipo de residuo de los camiones operativos.
-    - Autoridad: CRUD completo con placa y conductor asignado.
-    - Conductor recolector: ve los camiones que tiene asignados (vista completa).
-    """
     permission_classes = [IsStaffOrReadOnly]
 
     def _is_privileged(self):
@@ -900,11 +841,6 @@ class GpsIngestRateThrottle(UserRateThrottle):
 
 
 class RouteRunViewSet(viewsets.ReadOnlyModelViewSet):
-    """
-    Turnos de recolección (`/api/runs/`).
-    - Autoridad: ve todos los turnos y puede pausar/finalizar cualquiera.
-    - Conductor recolector: inicia turnos con su camión asignado y envía su GPS.
-    """
     serializer_class = RouteRunSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -935,7 +871,6 @@ class RouteRunViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='driver-context')
     def driver_context(self, request):
-        """Todo lo que el Modo Recolector necesita para arrancar: camiones, rutas y turno abierto."""
         user = request.user
         self._require_collector_or_staff(user)
         trucks = Truck.objects.filter(is_active=True).select_related('driver').order_by('code')
@@ -971,7 +906,6 @@ class RouteRunViewSet(viewsets.ReadOnlyModelViewSet):
             )
             if open_for_truck:
                 if open_for_truck.driver_id == user.id and open_for_truck.route_id == route.id:
-                    # Idempotente: reintento tras perder la conexión
                     return Response(RouteRunSerializer(open_for_truck).data, status=status.HTTP_200_OK)
                 return Response(
                     {'error': f'El camión {truck.code} ya tiene un turno abierto. Finalízalo antes de iniciar otro.'},
@@ -1018,10 +952,6 @@ class RouteRunViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=['post'], throttle_classes=[GpsIngestRateThrottle])
     def positions(self, request, pk=None):
-        """
-        Recibe un lote de posiciones GPS: `{"points": [{"lat", "lng", "accuracy", "speed", "heading", "ts"}]}`.
-        Responde 409 si el turno ya no admite posiciones (pausado/finalizado) para que el teléfono deje de enviar.
-        """
         run = self._get_owned_run(pk, allow_staff=False)
         if run.status != 'active':
             return Response(
@@ -1067,7 +997,6 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
-    """Invalida y elimina el token de autenticación del usuario en el servidor."""
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
@@ -1077,7 +1006,6 @@ class LogoutView(APIView):
 
 
 def get_client_ip(request):
-    """Obtiene la dirección IP real del cliente considerando reverse proxies (Cloudflare, Nginx, Traefik)."""
     cf_connecting_ip = request.META.get('HTTP_CF_CONNECTING_IP')
     if cf_connecting_ip:
         return cf_connecting_ip.strip()
@@ -1088,16 +1016,11 @@ def get_client_ip(request):
 
 
 def verify_turnstile_token(token: str, remote_ip: str = None) -> tuple[bool, str]:
-    """
-    Verifica criptográficamente un token de Cloudflare Turnstile con el endpoint de siteverify.
-    Retorna (es_valido, mensaje_error).
-    """
     secret = SystemConfig.get_value(
         'TURNSTILE_SECRET_KEY',
         os.environ.get('TURNSTILE_SECRET_KEY', '1x0000000000000000000000000000000AA')
     ).strip()
 
-    # Si Turnstile está desactivado explícitamente en variables o SystemConfig
     turnstile_enabled = SystemConfig.get_value(
         'TURNSTILE_ENABLED',
         os.environ.get('TURNSTILE_ENABLED', 'true')
@@ -1111,7 +1034,6 @@ def verify_turnstile_token(token: str, remote_ip: str = None) -> tuple[bool, str
 
     token_clean = token.strip()
 
-    # Si estamos en modo de desarrollo con la dummy key oficial de Cloudflare y el token es de prueba
     if secret == '1x0000000000000000000000000000000AA' and token_clean in ('dummy', 'test', '1x00000000000000000000AA'):
         return True, ""
 
@@ -1145,18 +1067,12 @@ def verify_turnstile_token(token: str, remote_ip: str = None) -> tuple[bool, str
             else:
                 return False, f"Error del servidor de Cloudflare ({resp.status})."
     except Exception as e:
-        # En caso de timeout de red o error de conexión con Cloudflare
-        # Si la clave es la dummy de desarrollo, permitir pasar para no bloquear desarrollo offline
         if secret == '1x0000000000000000000000000000000AA':
             return True, ""
         return False, f"No se pudo contactar con el servicio anti-bot de Cloudflare: {e}"
 
 
 class RegisterView(APIView):
-    """
-    Registro seguro de ciudadanos con protección anti-bot Cloudflare Turnstile.
-    Las cuentas ciudadanas creadas aquí SIEMPRE tienen is_staff=False (rol ciudadano vigilante).
-    """
     authentication_classes = []
     permission_classes = []
     throttle_classes = [RegisterRateThrottle]
@@ -1185,7 +1101,6 @@ class RegisterView(APIView):
             return Response({'error': 'El correo electrónico ya está en uso.'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            # Creación estricta de ciudadano sin privilegios administrativos (is_staff=False)
             user = User.objects.create_user(
                 username=username,
                 email=email,
@@ -1208,11 +1123,6 @@ class RegisterView(APIView):
 
 
 class GoogleAuthView(APIView):
-    """
-    Autenticación y registro seguro con Google Identity Services (GIS / OAuth 2.0).
-    Verifica el JWT id_token con los servidores seguros de Google, previene spam
-    y crea o vincula la cuenta del ciudadano en EcoAlerta.
-    """
     authentication_classes = []
     permission_classes = []
     throttle_classes = [LoginRateThrottle]
@@ -1225,7 +1135,6 @@ class GoogleAuthView(APIView):
         google_user = None
 
         try:
-            # Verificación criptográfica con los servidores de Google Identity
             req_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={credential}"
             req = urllib.request.Request(
                 req_url,
@@ -1235,12 +1144,10 @@ class GoogleAuthView(APIView):
                 if response.status == 200:
                     data = json.loads(response.read().decode('utf-8'))
 
-                    # Validar emisor de Google
                     iss = data.get('iss', '')
                     if iss not in ('accounts.google.com', 'https://accounts.google.com'):
                         return Response({'error': 'Emisor de credencial no reconocido por Google.'}, status=status.HTTP_401_UNAUTHORIZED)
 
-                    # Validar Client ID obligatorio en el sistema (Previene suplantación de identidad por tokens de otras apps)
                     expected_aud = SystemConfig.get_value('GOOGLE_CLIENT_ID', os.environ.get('GOOGLE_CLIENT_ID', '')).strip()
                     if not expected_aud:
                         return Response({
@@ -1250,7 +1157,6 @@ class GoogleAuthView(APIView):
                     if data.get('aud') != expected_aud:
                         return Response({'error': 'El token de Google no corresponde al Client ID de EcoAlerta.'}, status=status.HTTP_401_UNAUTHORIZED)
 
-                    # Validar que el correo esté verificado por Google
                     email_verified = data.get('email_verified')
                     if str(email_verified).lower() not in ('true', '1'):
                         return Response({'error': 'La cuenta de Google debe tener un correo electrónico verificado.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1277,10 +1183,8 @@ class GoogleAuthView(APIView):
         full_name = google_user.get('name', '').strip()
         picture = google_user.get('picture', '')
 
-        # Buscar si ya existe un usuario con este correo
         user = User.objects.filter(email__iexact=email).first()
         if not user:
-            # Generar username amigable y único
             base_username = email.split('@')[0]
             base_username = re.sub(r'[^a-zA-Z0-9_]', '_', base_username)
             if not base_username:
@@ -1304,13 +1208,11 @@ class GoogleAuthView(APIView):
             user.set_unusable_password()
             user.save()
         else:
-            # Blindaje: cuentas oficiales (autoridad/serenazgo/recolectores) deben usar login institucional con contraseña
             if user.is_staff or user.is_superuser or is_serenazgo(user) or is_collector(user):
                 return Response({
                     'error': 'Las cuentas oficiales (Autoridades, Serenazgo o Conductores) deben iniciar sesión en la pestaña Autoridades con su usuario y contraseña.'
                 }, status=status.HTTP_403_FORBIDDEN)
 
-            # Actualizar nombres si no los tenía
             if full_name and not user.first_name and not user.last_name:
                 parts = full_name.split()
                 user.first_name = parts[0]
@@ -1318,7 +1220,6 @@ class GoogleAuthView(APIView):
                     user.last_name = " ".join(parts[1:])
                 user.save()
 
-        # Emitir o recuperar token de sesión DRF
         token, _ = Token.objects.get_or_create(user=user)
 
         return Response({
@@ -1335,9 +1236,6 @@ class GoogleAuthView(APIView):
 
 
 class GoogleAuthConfigView(APIView):
-    """
-    Retorna la configuración pública para el botón de Google Sign-In y Cloudflare Turnstile.
-    """
     authentication_classes = []
     permission_classes = []
 
@@ -1362,12 +1260,6 @@ class GoogleAuthConfigView(APIView):
 
 
 def compress_and_convert_to_webp(file_obj, max_dimension=1600, quality=80):
-    """
-    Comprime y convierte rápidamente cualquier imagen a formato WebP optimizado.
-    - Corrige orientación EXIF (típico en fotos de celulares).
-    - Redimensiona proporcionalmente si supera max_dimension px (1600px).
-    - Reduce el peso del archivo entre 85% y 95% preservando excelente calidad pericial.
-    """
     file_obj.seek(0)
     with Image.open(file_obj) as img:
         img = ImageOps.exif_transpose(img)
@@ -1392,7 +1284,7 @@ class ImageUploadView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
     ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'}
-    MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
+    MAX_FILE_SIZE = 25 * 1024 * 1024
 
     def post(self, request):
         scope = str(request.data.get('scope') or request.query_params.get('scope') or '').strip().lower()
@@ -1424,11 +1316,9 @@ class ImageUploadView(APIView):
         if not file_obj:
             return Response({'error': 'No se adjuntó ningún archivo de imagen.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Validar tamaño
         if file_obj.size > self.MAX_FILE_SIZE:
             return Response({'error': 'El archivo excede el tamaño máximo permitido (25MB).'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Validar extensión
         _, ext = os.path.splitext(file_obj.name)
         if ext.lower() not in self.ALLOWED_EXTENSIONS:
             return Response({'error': 'Formato no permitido. Solo se aceptan imágenes JPG, PNG o WEBP.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1501,7 +1391,6 @@ class ImageUploadView(APIView):
 
 
 class PrivateEvidenceFetchView(APIView):
-    """Sirve de forma autenticada una evidencia ciudadana antes o después de asociarse a una alerta."""
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, filename):
@@ -1579,16 +1468,10 @@ AVAILABLE_GEMINI_MODELS = [
 
 
 def discover_and_verify_gemini_models(api_key: str, requested_model: str = None):
-    """
-    Consulta la API oficial de Google Gemini (models.list) para descubrir
-    los modelos reales habilitados en la cuenta del usuario, y prueba los modelos
-    de forma resiliente con soporte de cuota y rate-limits de la capa gratuita (429).
-    """
     import time
     import httpx
     from .models import SystemConfig
 
-    # 1. Descubrir modelos disponibles en la cuenta de Google
     list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}"
     try:
         res = httpx.get(list_url, timeout=12.0)
@@ -1605,7 +1488,6 @@ def discover_and_verify_gemini_models(api_key: str, requested_model: str = None)
             'details': res.text[:200]
         }
     elif res.status_code == 429:
-        # Rate limit momentáneo en list, pero la clave es auténtica
         pass
     elif res.status_code != 200:
         return {
@@ -1616,7 +1498,6 @@ def discover_and_verify_gemini_models(api_key: str, requested_model: str = None)
     raw_models = res.json().get('models', []) if res.status_code == 200 else []
     detected = []
 
-    # Exclusiones de modelos deprecados o especializados que no son para texto/visión de alertas
     EXCLUDED_KEYWORDS = ['tts', 'transcribe', 'audio', 'robotics', 'computer-use', 'image', 'nano banana']
     BLACK_LIST_MODELS = {'gemini-2.5-flash', 'gemini-2.5-flash-lite'}
 
@@ -1653,7 +1534,6 @@ def discover_and_verify_gemini_models(api_key: str, requested_model: str = None)
     if not detected:
         detected = [m for m in AVAILABLE_GEMINI_MODELS if m['id'] not in BLACK_LIST_MODELS]
 
-    # Ordenar modelos detectados priorizando los más estables y modernos
     priority_order = [
         'gemini-3.5-flash',
         'gemini-3.8-flash',
@@ -1676,7 +1556,6 @@ def discover_and_verify_gemini_models(api_key: str, requested_model: str = None)
             return 99
     detected.sort(key=sort_key)
 
-    # 2. Construir lista ordenada de candidatos a probar
     candidates = []
     if requested_model and requested_model not in BLACK_LIST_MODELS and any(d['id'] == requested_model for d in detected):
         candidates.append(requested_model)
@@ -1689,7 +1568,6 @@ def discover_and_verify_gemini_models(api_key: str, requested_model: str = None)
         if d['id'] not in candidates:
             candidates.append(d['id'])
 
-    # 3. Probar conectividad de forma rápida y no bloqueante (máximo 2 intentos)
     valid_detected = [d for d in detected if d['id'] not in BLACK_LIST_MODELS]
     successful_model = None
     working_latency = 0
@@ -1782,7 +1660,6 @@ def discover_and_verify_gemini_models(api_key: str, requested_model: str = None)
 
 
 class SystemSettingsView(APIView):
-    """Permite consultar y guardar la API Key y el modelo de Gemini desde el panel de autoridades."""
     permission_classes = [permissions.IsAdminUser]
 
     def get(self, request):
@@ -1965,7 +1842,6 @@ class SystemSettingsView(APIView):
 
 
 class TestGeminiView(APIView):
-    """Verifica la API Key, descubre modelos activos y realiza un Handshake de diagnóstico."""
     permission_classes = [permissions.IsAdminUser]
 
     def post(self, request):
@@ -2001,13 +1877,6 @@ class TestGeminiView(APIView):
 
 
 class AnalyzeEvidenceAIView(APIView):
-    """
-    Analiza una foto de evidencia ambiental usando Gemini Multimodal con blindaje anti-abuso:
-    - Throttling multinivel por usuario (minuto/día) e IP.
-    - Pre-caché por Hash criptográfico (SHA-256) y URL para evitar re-análisis idénticos.
-    - Candado atómico anti-concurrencia (cache.add) para prevenir condiciones de carrera.
-    - Protección anti-SSRF y límite de peso en descarga de imágenes remotas.
-    """
     permission_classes = [permissions.IsAuthenticated]
     throttle_classes = [GeminiUserMinuteThrottle, GeminiUserDayThrottle, GeminiIPThrottle]
 
@@ -2051,7 +1920,6 @@ class AnalyzeEvidenceAIView(APIView):
                     elif url_lower.endswith('.jpg') or url_lower.endswith('.jpeg'):
                         mime_type = 'image/jpeg'
 
-                    # 1. Archivo local guardado en PRIVATE_EVIDENCE_DIR o MEDIA_ROOT (sin directory traversal)
                     if '/evidence/private/' in image_url_str:
                         private_path = _resolve_private_evidence_path(image_url_str)
                         if private_path and os.path.exists(private_path):
@@ -2065,7 +1933,6 @@ class AnalyzeEvidenceAIView(APIView):
                                 with open(local_path, 'rb') as f:
                                     image_bytes = f.read()
 
-                    # 2. Descarga remota segura con protección anti-SSRF
                     if image_bytes is None and (image_url_str.startswith('http://') or image_url_str.startswith('https://')):
                         parsed_url = urlparse(image_url_str)
                         hostname = parsed_url.hostname
@@ -2104,11 +1971,6 @@ class AnalyzeEvidenceAIView(APIView):
         if domain not in ('ambiental', 'ciudadana'):
             domain = 'ambiental'
 
-        # -------------------------------------------------------------
-        # CAPA 1: CACHÉ PRE-LLM (Por Hash SHA-256 + dominio y por URL)
-        # Si la imagen ya fue analizada antes, responder de inmediato
-        # con el peritaje guardado sin consumir cuota ni activar cooldowns.
-        # -------------------------------------------------------------
         image_hash = hashlib.sha256(image_bytes).hexdigest()
         cache_hash_key = f"analysis_hash_{domain}_{image_hash}"
         cached_result = cache.get(cache_hash_key)
@@ -2128,11 +1990,6 @@ class AnalyzeEvidenceAIView(APIView):
             cached_payload['is_cached'] = True
             return Response(cached_payload, status=status.HTTP_200_OK)
 
-        # -------------------------------------------------------------
-        # CAPA 2: CANDADO ATÓMICO ANTI-CONCURRENCIA (12 segundos)
-        # cache.add() solo tiene éxito para la primera petición.
-        # Evita que 20 llamadas paralelas sobrepasen el cooldown.
-        # -------------------------------------------------------------
         user_id = request.user.id if request.user.is_authenticated else 'anon'
         cooldown_key = f"gemini_lock_{user_id}"
         lock_acquired = cache.add(cooldown_key, True, timeout=12)
@@ -2258,7 +2115,6 @@ REGLAS CRÍTICAS DE EVALUACIÓN Y FILTRADO:
             if gemini_model in ('gemini-2.5-flash', 'gemini-2.5-flash-lite') or not gemini_model:
                 gemini_model = 'gemini-3.5-flash'
 
-            # Cadena de modelos de respaldo ultra rápidos
             fallback_chain = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.8-flash', 'gemini-3.1-flash-lite']
             models_to_try = [gemini_model]
             for fb in fallback_chain:
@@ -2301,7 +2157,6 @@ REGLAS CRÍTICAS DE EVALUACIÓN Y FILTRADO:
                                 clean_text = re.sub(r'\s*```$', '', clean_text)
                             parsed = json.loads(clean_text)
 
-                            # Normalizar categorías según dominio
                             raw_cat = str(parsed.get('category', '')).lower()
                             if domain == 'ciudadana':
                                 if any(k in raw_cat for k in ['segur', 'robo', 'delin', 'vandal', 'asalto']):
@@ -2324,9 +2179,6 @@ REGLAS CRÍTICAS DE EVALUACIÓN Y FILTRADO:
                                     parsed['category'] = 'aire'
                                 parsed['domain'] = 'ambiental'
 
-                            # -------------------------------------------------------------
-                            # CAPA 3: GUARDADO EN CACHÉ DE LARGA DURACIÓN (24 Horas)
-                            # -------------------------------------------------------------
                             cache.set(cache_hash_key, parsed, timeout=86400)
                             if image_url:
                                 clean_url = (
@@ -2338,7 +2190,6 @@ REGLAS CRÍTICAS DE EVALUACIÓN Y FILTRADO:
                                 cache.set(f"{prefix}{str(image_url).strip()}", parsed, timeout=86400)
                                 cache.set(f"{prefix}{clean_url}", parsed, timeout=86400)
 
-                            # Mantener cooldown activo durante 12 segundos tras éxito
                             cache.set(cooldown_key, True, timeout=12)
                             return Response(parsed)
                     elif res.status_code == 429:
@@ -2364,7 +2215,6 @@ REGLAS CRÍTICAS DE EVALUACIÓN Y FILTRADO:
 
 
 class UserProfileView(APIView):
-    """Retorna el perfil ciudadano, balance de Eco-Puntos, nivel cívico y medallas obtenidas."""
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
@@ -2375,10 +2225,8 @@ class UserProfileView(APIView):
         total_in_inspection = reported_alerts.filter(status='verified').count()
         total_confirmations_given = user.confirmed_alerts.count()
 
-        # Cálculo de Eco-Puntos: 50 pts por reporte, 100 pts extra por reporte resuelto, 10 pts por confirmación
         eco_points = (total_reported * 50) + (total_solved * 100) + (total_confirmations_given * 10)
 
-        # Rango y Nivel Cívico
         if eco_points >= 800:
             rank = "Fiscalizador Cívico Mayor"
             level = 4
@@ -2438,7 +2286,6 @@ class UserProfileView(APIView):
 
 
 class PublicAlertVerificationView(APIView):
-    """Punto de verificación pública de autenticidad pericial (consultado por escaneo de QR)."""
     permission_classes = [permissions.AllowAny]
 
     def get(self, request, pk=None):
@@ -2479,7 +2326,6 @@ class PublicAlertVerificationView(APIView):
 
 
 class HealthCheckView(APIView):
-    """Monitoreo de estado operativo del backend, base de datos y servicios."""
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
@@ -2519,7 +2365,6 @@ class HealthCheckView(APIView):
 
 
 class PushVapidKeyView(APIView):
-    """Retorna la llave pública VAPID para suscribir navegadores/celulares de Serenazgo y autoridades."""
     permission_classes = [IsAlertAuthority]
 
     def get(self, request):
@@ -2529,7 +2374,6 @@ class PushVapidKeyView(APIView):
 
 
 class PushSubscriptionView(APIView):
-    """Gestiona las suscripciones Web Push (VAPID) del usuario autenticado (Serenazgo / Inspector)."""
     permission_classes = [IsAlertAuthority]
 
     def get(self, request):
@@ -2612,7 +2456,6 @@ class PushSubscriptionView(APIView):
 
 
 class PushTestView(APIView):
-    """Envía una notificación Web Push de prueba al usuario autenticado (Serenazgo / Autoridad)."""
     permission_classes = [IsAlertAuthority]
 
     def post(self, request):
@@ -2659,7 +2502,6 @@ class PushTestView(APIView):
 
 
 class TestTelegramView(APIView):
-    """Prueba la conexión y envío de mensajes al grupo de Telegram de Serenazgo."""
     permission_classes = [permissions.IsAdminUser]
 
     def post(self, request):
@@ -2680,5 +2522,3 @@ class TestTelegramView(APIView):
             {"success": ok, "message": msg},
             status=status.HTTP_200_OK if ok else status.HTTP_400_BAD_REQUEST,
         )
-
-

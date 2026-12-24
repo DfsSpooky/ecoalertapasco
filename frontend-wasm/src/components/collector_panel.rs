@@ -1,8 +1,3 @@
-//! Modo Recolector: el conductor del camión inicia su turno y comparte su GPS en vivo.
-//!
-//! La lectura del GPS, el buffer offline y el Wake Lock viven en `window.ecoTracker`
-//! (index.html); este componente orquesta el turno contra la API y muestra el estado.
-
 use leptos::*;
 use wasm_bindgen::prelude::*;
 
@@ -85,7 +80,6 @@ pub fn CollectorPanel(
     let token = move || current_user.with_untracked(|u| u.as_ref().map(|u| u.token.clone()));
     let open_run = move || context.with(|c| c.as_ref().and_then(|c| c.open_run.clone()));
 
-    // Puente JS → Rust: cada cambio del rastreador actualiza la señal `tracker`
     {
         let on_status = Closure::<dyn FnMut(String)>::new(move |raw: String| {
             if let Ok(st) = serde_json::from_str::<TrackerStatus>(&raw) {
@@ -100,7 +94,6 @@ pub fn CollectorPanel(
         on_status.forget();
     }
 
-    // Reloj para las etiquetas "hace N s"
     let _ = set_interval_with_handle(move || now_ms.set(js_sys::Date::now()), std::time::Duration::from_secs(1));
 
     let load_context = move || {
@@ -115,7 +108,6 @@ pub fn CollectorPanel(
             match resp {
                 Ok(r) if r.ok() => match r.json::<DriverContext>().await {
                     Ok(ctx) => {
-                        // Preselección cómoda: único camión y su ruta habitual
                         if selected_truck.get_untracked().is_none() && ctx.trucks.len() == 1 {
                             let t = &ctx.trucks[0];
                             selected_truck.set(Some(t.id));
@@ -126,7 +118,6 @@ pub fn CollectorPanel(
                         if selected_route.get_untracked().is_none() && ctx.routes.len() == 1 {
                             selected_route.set(ctx.routes[0].id.as_i64());
                         }
-                        // Reanudar el GPS tras recargar la página si el turno sigue en recorrido
                         match &ctx.open_run {
                             Some(run) if run.status == "active" => tracker_start(run.id, &tok),
                             Some(_) => tracker_stop(false),
@@ -146,7 +137,6 @@ pub fn CollectorPanel(
         });
     };
 
-    // Al iniciar sesión como conductor: cargar contexto (y reanudar GPS si había turno activo)
     create_effect(move |prev: Option<bool>| {
         let collector = is_collector();
         if collector && prev != Some(true) {
@@ -160,7 +150,6 @@ pub fn CollectorPanel(
         collector
     });
 
-    // El servidor cerró o pausó el turno (409 desde el rastreador): refrescar
     create_effect(move |_| {
         let st = tracker.with(|t| t.server_status.clone());
         if matches!(st.as_deref(), Some("finished") | Some("paused")) && !tracker.with_untracked(|t| t.tracking) {
@@ -270,7 +259,6 @@ pub fn CollectorPanel(
     let select_class = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500";
 
     view! {
-        // Píldora flotante mientras el panel está cerrado y hay un turno abierto
         {move || (is_collector() && !show_panel.get() && open_run().is_some()).then(|| {
             let st = tracker.get();
             let paused = open_run().map(|r| r.status == "paused").unwrap_or(false);

@@ -1,9 +1,3 @@
-//! Editor visual de rutas de recolección (solo autoridad).
-//!
-//! La geometría (puntos de control, trazo ajustado a calles y paradas) vive en
-//! `window.ecoRouteEditor` (index.html). Este componente maneja el formulario,
-//! la lista de paradas y el guardado contra `/api/routes/`.
-
 use leptos::*;
 use wasm_bindgen::prelude::*;
 
@@ -85,7 +79,6 @@ pub fn RouteEditor(
     let saving = create_rw_signal(false);
     let save_error = create_rw_signal(None::<String>);
 
-    // JS → Rust
     {
         let on_change = Closure::<dyn FnMut(String)>::new(move |raw: String| {
             if let Ok(st) = serde_json::from_str::<RouteEditorState>(&raw) {
@@ -98,7 +91,6 @@ pub fn RouteEditor(
         on_change.forget();
     }
 
-    // Inicializar el mapa del editor cuando el contenedor ya está en el DOM
     {
         let token = current_user.with_untracked(|u| u.as_ref().map(|u| u.token.clone())).unwrap_or_default();
         let wps: Vec<serde_json::Value> = waste_points
@@ -193,7 +185,6 @@ pub fn RouteEditor(
                 Ok(r) if r.ok() => close(true),
                 Ok(r) => {
                     let body = r.json::<serde_json::Value>().await.unwrap_or_default();
-                    // Errores de DRF por campo: {"path": ["..."], ...}
                     let msg = body
                         .as_object()
                         .and_then(|o| o.iter().next())
@@ -224,7 +215,6 @@ pub fn RouteEditor(
     view! {
         <div class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-stretch justify-center sm:p-4">
             <div class="bg-white w-full max-w-7xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-                // Encabezado
                 <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">
@@ -249,7 +239,6 @@ pub fn RouteEditor(
                 </div>
 
                 <div class="flex-1 flex flex-col-reverse lg:flex-row min-h-0">
-                    // Panel lateral
                     <aside class="lg:w-[360px] shrink-0 border-t lg:border-t-0 lg:border-r border-slate-200 overflow-y-auto p-4 space-y-4 max-h-[45vh] lg:max-h-none">
                         {move || save_error.get().map(|e| view! {
                             <div class="rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2">{e}</div>
@@ -322,7 +311,6 @@ pub fn RouteEditor(
                             </label>
                         </div>
 
-                        // Paradas
                         <div class="space-y-2 pt-3 border-t border-slate-100">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold text-slate-800">
@@ -386,7 +374,6 @@ pub fn RouteEditor(
                         </div>
                     </aside>
 
-                    // Mapa + barra de herramientas
                     <section class="flex-1 relative min-h-[50vh]">
                         <div id=MAP_ELEMENT_ID class="absolute inset-0 z-0"></div>
 

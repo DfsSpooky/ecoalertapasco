@@ -28,7 +28,7 @@ pub fn AuthorityDashboard(
     truck_runs: RwSignal<Vec<TruckRun>>,
     authority_notifications: RwSignal<Vec<AuthorityNotification>>,
 ) -> impl IntoView {
-    let active_tab = create_rw_signal(0); // 0 = Denuncias, 1 = Puntos de Acopio, 2 = Rutas y Flota
+    let active_tab = create_rw_signal(0);
     let citizen_history_alerts = create_rw_signal(Vec::<EcoAlert>::new());
     let private_evidence_modal = create_rw_signal(None::<(String, Vec<String>)>);
 
@@ -60,9 +60,8 @@ pub fn AuthorityDashboard(
         }
     });
 
-    // Alert filters
     let search_query = create_rw_signal("".to_string());
-    let filter_status = create_rw_signal("todos".to_string()); // "todos", "pending", "solved", "dismissed"
+    let filter_status = create_rw_signal("todos".to_string());
     let filter_district = create_rw_signal(None::<EcoDistrict>);
     let filter_severity = create_rw_signal(None::<EcoSeverity>);
     let filter_urgent_sla = create_rw_signal(false);
@@ -75,15 +74,13 @@ pub fn AuthorityDashboard(
     });
     let show_mobile_extra_filters = create_rw_signal(false);
 
-    // Waste filters & state
     let waste_search_query = create_rw_signal("".to_string());
-    let filter_waste_fill = create_rw_signal("todos".to_string()); // "todos", "full", "medium", "low"
-    let filter_waste_type = create_rw_signal("todos".to_string()); // "todos", "recyclable", "organic", "general"
+    let filter_waste_fill = create_rw_signal("todos".to_string());
+    let filter_waste_type = create_rw_signal("todos".to_string());
     let is_locating_waste_gps = create_rw_signal(false);
     let is_reverse_geocoding_waste = create_rw_signal(false);
     let show_manual_coords_details = create_rw_signal(false);
 
-    // Modals state
     let resolve_target = create_rw_signal(None::<EcoAlert>);
     let resolve_comment = create_rw_signal("".to_string());
     let resolve_photo_url = create_rw_signal(None::<String>);
@@ -97,7 +94,6 @@ pub fn AuthorityDashboard(
     let transfer_target = create_rw_signal(None::<EcoAlert>);
     let transfer_district = create_rw_signal(EcoDistrict::Chaupimarca);
 
-    // Assign squad modal state
     let assign_squad_target = create_rw_signal(None::<EcoAlert>);
     let selected_squad = create_rw_signal("Cuadrilla de Limpieza y Residuos Sólidos".to_string());
     let inspector_name = create_rw_signal("Ing. Fiscalizador Ambiental".to_string());
@@ -117,10 +113,8 @@ pub fn AuthorityDashboard(
         }
     });
 
-    // History timeline modal state
     let history_target = create_rw_signal(None::<EcoAlert>);
 
-    // Gemini AI modal state
     let show_gemini_modal = create_rw_signal(false);
     let gemini_settings = create_rw_signal(None::<SystemSettingsResponse>);
     let gemini_key_input = create_rw_signal("".to_string());
@@ -141,7 +135,6 @@ pub fn AuthorityDashboard(
     let is_testing_gemini = create_rw_signal(false);
     let gemini_status_msg = create_rw_signal(None::<(bool, String)>);
 
-    // Web Push & In-App Notification Tray State (Serenazgo / Autoridades)
     let show_notif_drawer = create_rw_signal(false);
     let push_supported = create_rw_signal(true);
     let push_subscribed = create_rw_signal(false);
@@ -252,7 +245,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Waste point modal state (Create & Edit)
     let show_create_waste_modal = create_rw_signal(false);
     let editing_waste_target = create_rw_signal(None::<WastePoint>);
     let new_waste_name = create_rw_signal("".to_string());
@@ -266,7 +258,6 @@ pub fn AuthorityDashboard(
     let new_waste_recom = create_rw_signal("".to_string());
     let new_waste_img = create_rw_signal("".to_string());
 
-    // SLA helper: returns (is_urgent, is_overdue, label, color_class)
     let get_alert_sla = |a: &EcoAlert| -> (bool, bool, &'static str, &'static str) {
         if a.status == "solved" {
             return (false, false, "Atendido", "bg-emerald-50 text-emerald-700 border-emerald-200");
@@ -278,7 +269,6 @@ pub fn AuthorityDashboard(
             return (false, false, "En Inspección", "bg-purple-50 text-purple-700 border-purple-200 font-semibold");
         }
 
-        // Parse approximate age in hours from created_at
         let lower = a.created_at.to_lowercase();
         let hours = if lower.contains("día") || lower.contains("dia") {
             let num: f64 = lower
@@ -340,7 +330,6 @@ pub fn AuthorityDashboard(
         }
     });
 
-    // Filtered alerts for the dashboard table
     let displayed_alerts = create_memo(move |_| {
         let all = domain_alerts.get();
         let query = search_query.get().trim().to_lowercase();
@@ -383,7 +372,6 @@ pub fn AuthorityDashboard(
             .collect::<Vec<EcoAlert>>()
     });
 
-    // KPI counts
     let total_count = move || domain_alerts.get().len();
     let pending_count = move || domain_alerts.get().iter().filter(|a| a.status == "pending").count();
     let verified_count = move || domain_alerts.get().iter().filter(|a| a.status == "verified").count();
@@ -395,7 +383,6 @@ pub fn AuthorityDashboard(
         }).count()
     };
 
-    // Filtered waste points for the dashboard
     let displayed_waste_points = create_memo(move |_| {
         let all = waste_points.get();
         let query = waste_search_query.get().trim().to_lowercase();
@@ -428,7 +415,6 @@ pub fn AuthorityDashboard(
     let medium_waste_count = move || waste_points.get().iter().filter(|p| p.fill_level == FillLevel::Medium).count();
     let low_waste_count = move || waste_points.get().iter().filter(|p| p.fill_level == FillLevel::Low).count();
 
-    // Action 1: Submit Resolve
     let submit_resolve = move |_| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
@@ -499,7 +485,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Action 2: Submit Dismiss
     let submit_dismiss = move |_| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
@@ -562,7 +547,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Action 3: Submit Transfer
     let submit_transfer = move |_| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
@@ -618,7 +602,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Action 3.5: Submit Assign Squad / Inspector
     let submit_assign_squad = move |_| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
@@ -687,21 +670,18 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Action 4: Quick Patch Waste Point Fill Level
     let update_waste_fill_level = move |pid: String, new_level: FillLevel| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
             _ => return,
         };
 
-        // Optimistically update locally
         waste_points.update(|list| {
             if let Some(p) = list.iter_mut().find(|item| item.id_string() == pid) {
                 p.fill_level = new_level;
             }
         });
 
-        // Patch to backend if authenticated
         let p_url = waste_point_detail_url(&pid);
         let token = user.token.clone();
         spawn_local(async move {
@@ -717,7 +697,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Action 5: Delete Waste Point
     let delete_waste_point = move |pid: String| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
@@ -738,7 +717,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Coordinate synchronization with Leaflet picker
     create_effect(move |_| {
         use wasm_bindgen::closure::Closure;
         let on_coords = Closure::wrap(Box::new(move |lat: f64, lng: f64| {
@@ -815,7 +793,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Helper functions for Waste Point Modal
     let open_edit_waste_point = move |wp: WastePoint| {
         new_waste_name.set(wp.name.clone());
         new_waste_desc.set(wp.description.clone());
@@ -859,7 +836,6 @@ pub fn AuthorityDashboard(
         let _ = js_sys::eval("if (window.ecoWastePicker) { window.ecoWastePicker.init('waste-picker-map', -10.6675, -76.2567); }");
     };
 
-    // Action 6: Create or Update Waste Point
     let submit_create_waste_point = move |_| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
@@ -982,7 +958,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Upload resolution photo via JS
     let upload_resolve_photo = move |_| {
         let user = match current_user.get() {
             Some(u) if u.is_authority() => u,
@@ -1035,7 +1010,6 @@ pub fn AuthorityDashboard(
         });
     };
 
-    // Gemini AI Management functions
     let fetch_gemini_settings = move || {
         is_loading_settings.set(true);
         gemini_status_msg.set(None);
@@ -1357,7 +1331,6 @@ pub fn AuthorityDashboard(
             } else {
                 view! {
                     <div class="fixed inset-0 z-40 bg-slate-50 flex flex-col overflow-y-auto animate-in fade-in duration-200">
-                        // Top Bar
                         <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
                             <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
                                 <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -1398,7 +1371,6 @@ pub fn AuthorityDashboard(
                                     }
                                 })}
 
-                                // Botón de Suscripción Web Push (Celular / PC Serenazgo)
                                 {move || push_supported.get().then(|| {
                                     let is_sub = push_subscribed.get();
                                     let is_denied = push_permission.get() == "denied";
@@ -1454,7 +1426,6 @@ pub fn AuthorityDashboard(
                                     }
                                 })}
 
-                                // Campanita / Bandeja de Notificaciones en Vivo
                                 <div class="relative">
                                     <button
                                         type="button"
@@ -1603,7 +1574,6 @@ pub fn AuthorityDashboard(
                         </div>
                     </header>
 
-                    // Banner compacto móvil si el dispositivo aún no activó Push
                     {move || (push_supported.get() && !push_subscribed.get() && push_permission.get() != "denied").then(|| view! {
                         <div class="md:hidden mx-3 mt-2.5 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2">
                             <div class="min-w-0">
@@ -1638,7 +1608,6 @@ pub fn AuthorityDashboard(
                         </div>
                     })}
 
-                    // Dashboard Tabs Selector
                     <div class="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-2.5">
                         <div class="max-w-6xl mx-auto flex items-center space-x-2">
                             <button
@@ -1724,7 +1693,6 @@ pub fn AuthorityDashboard(
                         </div>
                     </div>
 
-                    // Main Container
                     <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-8 py-3 sm:py-6 space-y-3 sm:space-y-6">
                         {move || if active_tab.get() == 2 {
                             view! {
@@ -1738,7 +1706,6 @@ pub fn AuthorityDashboard(
                         } else if active_tab.get() == 0 {
                             view! {
                                 <div class="space-y-3 sm:space-y-6 animate-in fade-in duration-150">
-                                    // Compact KPI Pills for Mobile (tappable quick filters, keeps alerts above the fold)
                                     <div class="flex md:hidden items-center gap-2 overflow-x-auto pb-1">
                                         <button
                                             type="button"
@@ -1802,7 +1769,6 @@ pub fn AuthorityDashboard(
                                         </button>
                                     </div>
 
-                                    // 5 KPI Cards Row (Desktop)
                                     <div class="hidden md:grid md:grid-cols-5 gap-3">
                                         <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
                                             <p class="text-xs font-medium text-slate-500">"Total Denuncias"</p>
@@ -1831,7 +1797,6 @@ pub fn AuthorityDashboard(
                                         </div>
                                     </div>
 
-                                    // Analytics Charts Row (Category, Severity, Municipality Load)
                                     <div class="space-y-3">
                                         <div class="flex items-center justify-between">
                                             <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center space-x-1.5">
@@ -1888,7 +1853,6 @@ pub fn AuthorityDashboard(
 
                                             view! {
                                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 animate-in fade-in duration-200">
-                                                    // Card 1: Category Distribution
                                                     <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
                                                         <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
                                                             "Distribución por Categoría"
@@ -1960,7 +1924,6 @@ pub fn AuthorityDashboard(
                                                         </div>
                                                     </div>
 
-                                                    // Card 2: Severity Distribution
                                                     <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
                                                         <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
                                                             "Casos por Nivel de Gravedad"
@@ -2007,7 +1970,6 @@ pub fn AuthorityDashboard(
                                                         </div>
                                                     </div>
 
-                                                    // Card 3: Municipality Load by District
                                                     <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
                                                         <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
                                                             "Carga por Jurisdicción Municipal"
@@ -2049,7 +2011,6 @@ pub fn AuthorityDashboard(
                                         })}
                                     </div>
 
-                                    // Filter bar
                                     <div class="p-3 sm:p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-2.5 sm:space-y-3">
                                         <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center justify-between">
                                             <div class="flex items-center gap-2 w-full sm:w-auto">
@@ -2079,7 +2040,6 @@ pub fn AuthorityDashboard(
                                                 </button>
                                             </div>
 
-                                            // Status Filter Chips
                                             <div class="flex items-center space-x-1.5 overflow-x-auto w-full sm:w-auto text-xs pb-0.5 sm:pb-0">
                                                 <button
                                                     class=move || {
@@ -2167,7 +2127,6 @@ pub fn AuthorityDashboard(
                                             </div>
                                         </div>
 
-                                        // Second row: District chips and SLA Urgent toggle (collapsible on mobile)
                                         <div class=move || {
                                             if show_mobile_extra_filters.get() {
                                                 "flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs"
@@ -2200,7 +2159,6 @@ pub fn AuthorityDashboard(
                                                 }).collect_view()}
                                             </div>
 
-                                            // SLA Urgent Checkbox toggle
                                             <button
                                                 class=move || {
                                                     if filter_urgent_sla.get() {
@@ -2220,7 +2178,6 @@ pub fn AuthorityDashboard(
                                         </div>
                                     </div>
 
-                                    // Mobile Tactical Alert Cards (md:hidden)
                                     <div class="md:hidden space-y-3">
                                         {move || {
                                             let list = displayed_alerts.get();
@@ -2276,7 +2233,6 @@ pub fn AuthorityDashboard(
 
                                                     view! {
                                                         <div class={format!("bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 space-y-3 {}", sev_border)}>
-                                                            // Top badges
                                                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                                                 <div class="flex items-center gap-1.5 flex-wrap">
                                                                     <span class={format!("px-2 py-0.5 rounded-full text-[10px] font-bold {}", sev_badge_cls)}>
@@ -2294,7 +2250,6 @@ pub fn AuthorityDashboard(
                                                                 </span>
                                                             </div>
 
-                                                            // Title, address & timestamp
                                                             <div>
                                                                 <h4 class="text-sm font-bold text-slate-900 leading-snug">
                                                                     {a.title.clone()}
@@ -2307,7 +2262,6 @@ pub fn AuthorityDashboard(
                                                                 </p>
                                                             </div>
 
-                                                            // Quick navigation & evidence row
                                                             <div class="grid grid-cols-2 gap-2">
                                                                 <button
                                                                     type="button"
@@ -2337,7 +2291,6 @@ pub fn AuthorityDashboard(
                                                                 </a>
                                                             </div>
 
-                                                            // Secondary info buttons (Private photo / History / Acta)
                                                             <div class="flex items-center gap-2 flex-wrap">
                                                                 {(a.is_citizen_security() && a.has_private_evidence).then(|| {
                                                                     let ev_id = a.id.clone();
@@ -2400,7 +2353,6 @@ pub fn AuthorityDashboard(
                                                                 </button>
                                                             </div>
 
-                                                            // Primary authority actions (thumb-friendly)
                                                             {(a.status == "pending" || a.status == "verified").then(|| {
                                                                 let is_pending = a.status == "pending";
                                                                 let dispatch_label = if a.is_citizen_security() {
@@ -2470,7 +2422,6 @@ pub fn AuthorityDashboard(
                                         }}
                                     </div>
 
-                                    // Alerts Table (Desktop)
                                     <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                                         <div class="overflow-x-auto">
                                             <table class="w-full text-left text-xs">
@@ -2504,7 +2455,6 @@ pub fn AuthorityDashboard(
 
                                                                 view! {
                                                                     <tr class="hover:bg-slate-50/70 transition">
-                                                                        // Title & Address
                                                                         <td class="py-3.5 px-4 max-w-xs">
                                                                             <p class="font-bold text-slate-900 leading-snug truncate">
                                                                                 {a.title.clone()}
@@ -2533,7 +2483,6 @@ pub fn AuthorityDashboard(
                                                                             </span>
                                                                         </td>
 
-                                                                        // Severity
                                                                         <td class="py-3.5 px-3">
                                                                             {match a.severity {
                                                                                 EcoSeverity::Critico => view! {
@@ -2563,21 +2512,18 @@ pub fn AuthorityDashboard(
                                                                             }}
                                                                         </td>
 
-                                                                        // District
                                                                         <td class="py-3.5 px-3">
                                                                             <span class="text-xs font-semibold text-slate-700">
                                                                                 {a.district.display_name()}
                                                                             </span>
                                                                         </td>
 
-                                                                        // SLA Badge
                                                                         <td class="py-3.5 px-3">
                                                                             <span class={format!("px-2 py-0.5 rounded-full text-[10px] border inline-block whitespace-nowrap {}", sla_class)}>
                                                                                 {sla_text}
                                                                             </span>
                                                                         </td>
 
-                                                                        // Status
                                                                         <td class="py-3.5 px-3">
                                                                             <span class={format!("px-2 py-0.5 rounded text-[10px] font-bold border {}", match a.status.as_str() {
                                                                                 "solved" => "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -2594,10 +2540,8 @@ pub fn AuthorityDashboard(
                                                                             </span>
                                                                         </td>
 
-                                                                        // Actions
                                                                         <td class="py-3.5 px-4 text-right">
                                                                             <div class="flex items-center justify-end space-x-1.5 flex-wrap gap-y-1">
-                                                                                 // 0. Ver en Mapa Interactivo
                                                                                 <button
                                                                                     class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-semibold text-[11px] transition flex items-center space-x-1 cursor-pointer shadow-2xs"
                                                                                     title="Ubicar e inspeccionar esta denuncia en el mapa general"
@@ -2621,7 +2565,6 @@ pub fn AuthorityDashboard(
                                                                                     <span>"Ver en Mapa"</span>
                                                                                 </button>
 
-                                                                                // 0.5 Evidencia Privada Serenazgo (si aplica)
                                                                                 {(a.is_citizen_security() && a.has_private_evidence).then(|| {
                                                                                     let a_id = a.id.clone();
                                                                                     let a_title = a.title.clone();
@@ -2653,7 +2596,6 @@ pub fn AuthorityDashboard(
                                                                                     }
                                                                                 })}
 
-                                                                                // 1. Acta Oficial y PDF (exclusivos para alertas ambientales)
                                                                                 {(!a.is_citizen_security()).then(|| {
                                                                                     let a_for_acta = a.clone();
                                                                                     let a_for_pdf = a.clone();
@@ -2683,7 +2625,6 @@ pub fn AuthorityDashboard(
                                                                                     }
                                                                                 })}
 
-                                                                                // 2. Historial / Auditoría
                                                                                 <button
                                                                                     class="px-2 py-1 bg-purple-50 text-purple-800 hover:bg-purple-100 border border-purple-200 rounded-lg font-semibold text-[11px] transition flex items-center space-x-1 cursor-pointer"
                                                                                     title="Ver bitácora y trazabilidad de cambios"
@@ -2696,7 +2637,6 @@ pub fn AuthorityDashboard(
                                                                                     <span>"Historial"</span>
                                                                                 </button>
 
-                                                                                // 3. Status-specific actions
                                                                                 {if a.status == "pending" {
                                                                                     view! {
                                                                                         <button
@@ -2794,10 +2734,8 @@ pub fn AuthorityDashboard(
                                 </div>
                             }.into_view()
                         } else {
-                            // Tab 1: Puntos de Acopio & Contenedores
                             view! {
                                 <div class="space-y-6 animate-in fade-in duration-150">
-                                    // Waste KPIs
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                         <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
                                             <p class="text-xs font-medium text-slate-500">"Total Puntos de Acopio"</p>
@@ -2821,7 +2759,6 @@ pub fn AuthorityDashboard(
                                         </div>
                                     </div>
 
-                                    // Filter Bar & Action buttons
                                     <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3">
                                         <div class="flex flex-col sm:flex-row gap-3 items-center justify-between">
                                             <div class="relative w-full sm:w-72">
@@ -2864,7 +2801,6 @@ pub fn AuthorityDashboard(
                                             </div>
                                         </div>
 
-                                        // Sub-filters for Fill Level and Waste Type
                                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                                             <div class="flex items-center space-x-1.5 overflow-x-auto">
                                                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">"Nivel:"</span>
@@ -2924,7 +2860,6 @@ pub fn AuthorityDashboard(
                                         </div>
                                     </div>
 
-                                    // Containers Grid
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         {move || {
                                             let list = displayed_waste_points.get();
@@ -3033,7 +2968,6 @@ pub fn AuthorityDashboard(
                                                                 <p class="mt-0.5">{wp.truck_schedule.clone()}</p>
                                                             </div>
 
-                                                            // Quick Fill Level Adjustment Buttons
                                                             <div class="space-y-1.5 pt-1">
                                                                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                                                                     "Actualizar Nivel de Llenado:"
@@ -3088,7 +3022,6 @@ pub fn AuthorityDashboard(
                         }}
                     </main>
 
-                    // MODAL 1: RESOLVER ALERTA
                     {move || resolve_target.get().map(|target| {
                         view! {
                             <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3112,14 +3045,12 @@ pub fn AuthorityDashboard(
                                         <p class="text-slate-500 text-[11px] truncate mt-0.5">{target.address.clone()}</p>
                                     </div>
 
-                                    // Error Banner
                                     {move || action_error.get().map(|e| view! {
                                         <div class="p-2.5 bg-red-50 text-red-700 text-xs rounded-xl border border-red-200">
                                             {e}
                                         </div>
                                     })}
 
-                                    // Comment
                                     <div class="space-y-1">
                                         <label class="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                                             "Informe Oficial de Trabajo Realizado *"
@@ -3133,7 +3064,6 @@ pub fn AuthorityDashboard(
                                         ></textarea>
                                     </div>
 
-                                    // Upload Resolution Evidence Photo
                                     <div class="space-y-1.5">
                                         <label class="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                                             "Fotografía de Evidencia (DESPUÉS)"
@@ -3195,7 +3125,6 @@ pub fn AuthorityDashboard(
                         }
                     })}
 
-                    // MODAL 2: DESCARTAR ALERTA
                     {move || dismiss_target.get().map(|target| {
                         view! {
                             <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3256,7 +3185,6 @@ pub fn AuthorityDashboard(
                         }
                     })}
 
-                    // MODAL 3: TRANSFERIR JURISDICCIÓN
                     {move || transfer_target.get().map(|target| {
                         view! {
                             <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3332,7 +3260,6 @@ pub fn AuthorityDashboard(
                         }
                     })}
 
-                    // MODAL 4: CREAR O EDITAR PUNTO DE ACOPIO
                     {move || show_create_waste_modal.get().then(|| {
                         view! {
                             <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3364,7 +3291,6 @@ pub fn AuthorityDashboard(
                                             />
                                         </div>
 
-                                        // Dirección con autocompletado y sugerencia mágica
                                         <div>
                                             <div class="flex items-center justify-between mb-1">
                                                 <label class="font-bold text-slate-700 block">"Dirección / Referencia *"</label>
@@ -3388,7 +3314,6 @@ pub fn AuthorityDashboard(
                                             />
                                         </div>
 
-                                        // Selector de Ubicación Interactivo con Mapa Leaflet
                                         <div class="space-y-2 p-3 bg-slate-50 rounded-2xl border border-slate-200">
                                             <div class="flex items-center justify-between">
                                                 <div>
@@ -3414,13 +3339,11 @@ pub fn AuthorityDashboard(
                                                 </button>
                                             </div>
 
-                                            // Contenedor del Mapa Leaflet Interactivo
                                             <div
                                                 id="waste-picker-map"
                                                 class="w-full h-48 rounded-xl border border-slate-300 shadow-inner z-0 relative overflow-hidden bg-slate-200"
                                             ></div>
 
-                                            // Zonas Rápidas de Cerro de Pasco
                                             <div class="space-y-1 pt-1">
                                                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                                                     "Zonas Estratégicas de Cerro de Pasco (Clic para posicionar):"
@@ -3471,7 +3394,6 @@ pub fn AuthorityDashboard(
                                                 </div>
                                             </div>
 
-                                            // Coordenadas fijadas automáticamente con opción de ajuste numérico
                                             <div class="flex items-center justify-between pt-1 border-t border-slate-200/80 text-[11px]">
                                                 <span class="font-mono text-slate-600 bg-white px-2 py-0.5 rounded-md border border-slate-200 text-[10px] shadow-2xs">
                                                     {move || format!("📍 Lat: {:.5}, Lng: {:.5}", new_waste_lat.get(), new_waste_lng.get())}
@@ -3621,7 +3543,6 @@ pub fn AuthorityDashboard(
                         }
                     })}
 
-                    // Modal 5: Google Gemini AI Configuration Dialog
                     {move || show_gemini_modal.get().then(|| {
                         let settings_opt = gemini_settings.get();
                         let has_key = settings_opt.as_ref().map(|s| s.has_gemini_key).unwrap_or(false);
@@ -3664,7 +3585,6 @@ pub fn AuthorityDashboard(
                         view! {
                             <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
                                 <div class="bg-white max-w-xl w-full rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                                    // Header
                                     <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
                                         <div class="flex items-center space-x-3">
                                             <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-lg shadow-xs">
@@ -3690,9 +3610,7 @@ pub fn AuthorityDashboard(
                                         </button>
                                     </div>
 
-                                    // Body
                                     <div class="p-5 overflow-y-auto space-y-4 text-xs">
-                                        // Loading indicator if fetching
                                         {move || is_loading_settings.get().then(|| view! {
                                             <div class="p-3 bg-sky-50 rounded-xl border border-sky-200 text-sky-700 flex items-center space-x-2 animate-pulse">
                                                 <span class="inline-block w-4 h-4 border-2 border-sky-400 border-t-sky-700 rounded-full animate-spin"></span>
@@ -3700,7 +3618,6 @@ pub fn AuthorityDashboard(
                                             </div>
                                         })}
 
-                                        // Status Message Banner (success or error)
                                         {move || gemini_status_msg.get().map(|(is_ok, msg)| {
                                             if is_ok {
                                                 view! {
@@ -3719,7 +3636,6 @@ pub fn AuthorityDashboard(
                                             }
                                         })}
 
-                                        // Switch Activation Toggle Card
                                         <div class="p-4 rounded-xl border border-slate-200 bg-white shadow-xs flex items-center justify-between gap-3">
                                             <div>
                                                 <div class="flex items-center space-x-2">
@@ -3759,7 +3675,6 @@ pub fn AuthorityDashboard(
                                             </button>
                                         </div>
 
-                                        // API Key Card
                                         <div class="p-4 rounded-xl border border-slate-200 bg-white shadow-xs space-y-3">
                                             <div class="flex items-center justify-between">
                                                 <span class="font-bold text-slate-800 text-xs">
@@ -3807,7 +3722,6 @@ pub fn AuthorityDashboard(
                                             </div>
                                         </div>
 
-                                        // Model Selection
                                         <div class="p-4 rounded-xl border border-slate-200 bg-white shadow-xs space-y-2.5">
                                             <label class="font-bold text-slate-800 text-xs block">
                                                 "Modelo de Inteligencia Artificial (Google Gemini):"
@@ -3859,7 +3773,6 @@ pub fn AuthorityDashboard(
                                             </div>
                                         </div>
 
-                                        // Test Handshake Box
                                         <div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                             <div>
                                                 <h4 class="font-bold text-slate-800 text-xs">"Diagnóstico de Conectividad"</h4>
@@ -3889,7 +3802,6 @@ pub fn AuthorityDashboard(
                                             </button>
                                         </div>
 
-                                        // Test result detail card if available
                                         {move || gemini_test_result.get().map(|res| {
                                             if res.success {
                                                 view! {
@@ -3921,7 +3833,6 @@ pub fn AuthorityDashboard(
                                             }
                                         })}
 
-                                        // ==================== CLOUDFLARE TURNSTILE SECTION ====================
                                         {
                                             let has_secret = settings_opt.as_ref().and_then(|s| s.has_turnstile_secret).unwrap_or(false);
                                             let masked_secret = settings_opt.as_ref().and_then(|s| s.turnstile_secret_masked.clone()).unwrap_or_default();
@@ -4029,7 +3940,6 @@ pub fn AuthorityDashboard(
                                             }
                                         }
 
-                                        // ==================== TELEGRAM SERENAZGO BOT SECTION ====================
                                         {
                                             let has_tg_tok = settings_opt.as_ref().and_then(|s| s.has_telegram_token).unwrap_or(false);
                                             let masked_tg_tok = settings_opt.as_ref().and_then(|s| s.telegram_token_masked.clone()).unwrap_or_default();
@@ -4163,7 +4073,6 @@ pub fn AuthorityDashboard(
                                         }
                                     </div>
 
-                                    // Footer
                                     <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end space-x-2">
                                         <button
                                             class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 transition"
@@ -4197,7 +4106,6 @@ pub fn AuthorityDashboard(
                         }.into_view()
                     })}
 
-                    // MODAL 6: ASIGNAR CUADRILLA / UNIDAD DE SERENAZGO
                     {move || assign_squad_target.get().map(|target| {
                         let is_citizen_sec = target.is_citizen_security();
                         view! {
@@ -4313,7 +4221,6 @@ pub fn AuthorityDashboard(
                         }
                     })}
 
-                    // MODAL 7: BITÁCORA Y AUDITORÍA DE CASO
                     {move || history_target.get().map(|target| {
                         let history_items = target.parsed_history();
 
@@ -4415,7 +4322,6 @@ pub fn AuthorityDashboard(
                         }
                     })}
 
-                    // Modal de Evidencia Privada (Serenazgo)
                     {move || private_evidence_modal.get().map(|(ev_title, imgs)| view! {
                         <div class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
                             <div class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4">

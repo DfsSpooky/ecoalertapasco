@@ -46,7 +46,6 @@ pub fn ReportDialog(
     let camera_fallback_mode = create_rw_signal(false);
     let is_camera_starting = create_rw_signal(false);
 
-    // Ajustar categoría por defecto al cambiar de mapa (Ambiental <-> Seguridad Ciudadana)
     create_effect(move |_| {
         let dom = active_domain.get();
         let current_cat = category.get_untracked();
@@ -60,9 +59,8 @@ pub fn ReportDialog(
         }
     });
 
-    // Gemini AI Analysis state
     let is_analyzing_ai = create_rw_signal(false);
-    let ai_notice = create_rw_signal(None::<(String, String)>); // (message, type: "info" | "warning" | "success")
+    let ai_notice = create_rw_signal(None::<(String, String)>);
     let is_blocked_by_ai = create_rw_signal(false);
     let ai_block_reason = create_rw_signal(None::<String>);
 
@@ -144,7 +142,6 @@ pub fn ReportDialog(
                                     is_analyzing_ai.set(false);
                                     return;
                                 }
-                                // 1. Check minor litter filter (basura menor aislada)
                                 if data.is_minor_litter == Some(true)
                                     || data.rejection_reason.as_deref() == Some("minor_litter")
                                     || data.waste_scale.as_deref() == Some("basura_menor")
@@ -159,7 +156,6 @@ pub fn ReportDialog(
                                     || data.rejection_reason.as_deref() == Some("not_environmental")
                                     || data.category.as_deref() == Some("ninguna")
                                 {
-                                    // 2. Check non-environmental filter (selfie, vehículo normal, interiores, paisaje limpio, etc.)
                                     is_blocked_by_ai.set(true);
                                     let detail = data.technical_analysis.unwrap_or_else(|| {
                                         "La fotografía no corresponde a un incidente o problema de contaminación ambiental en Cerro de Pasco.".to_string()
@@ -170,7 +166,6 @@ pub fn ReportDialog(
                                     title.set("".to_string());
                                     description.set("".to_string());
                                 } else {
-                                    // Evidencia ambiental válida y confirmada
                                     is_blocked_by_ai.set(false);
                                     ai_block_reason.set(None);
                                     ai_notice.set(Some((
@@ -239,7 +234,6 @@ pub fn ReportDialog(
         }
     };
 
-    // Synchronize modal state to JS to avoid Leaflet map events during report creation, reverse geocode & check real GPS
     create_effect(move |_| {
         let is_open = show_new_report_dialog.get();
         let _ = js_sys::eval(&format!("window.isReportModalOpen = {};", is_open));
@@ -277,7 +271,6 @@ pub fn ReportDialog(
         }
     });
 
-    // Cooldown seconds remaining
     let cooldown_remaining = move || {
         if let Some(last_ts) = get_last_report_time() {
             let now = js_sys::Date::now();
@@ -289,7 +282,6 @@ pub fn ReportDialog(
         0
     };
 
-    // Duplicate detection within 50 meters
     let nearby_duplicate = move || {
         let (lat, lng) = report_center.get();
         let cat = category.get();
@@ -359,7 +351,6 @@ pub fn ReportDialog(
         }
     };
 
-    // Open live camera modal via getUserMedia (falls back to capture="environment" if unavailable)
     let open_live_camera = {
         let photos = photos.clone();
         let error_message = error_message.clone();
@@ -443,7 +434,6 @@ pub fn ReportDialog(
         }
     };
 
-    // Fallback: hardware camera input (capture="environment") when getUserMedia is unavailable
     let upload_camera_photo = {
         let photos = photos.clone();
         let error_message = error_message.clone();
@@ -697,12 +687,10 @@ pub fn ReportDialog(
             view! {
                 <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150">
                     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200/90 p-5 sm:p-6 shadow-[0_-12px_48px_rgba(0,0,0,0.22)] max-h-[92vh] overflow-y-auto space-y-4">
-                        // Top Drag handle for mobile
                         <div class="flex justify-center -mt-2 mb-1 sm:hidden">
                             <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
                         </div>
 
-                        // Fallback accesible únicamente a cámara directa del hardware (sin galería)
                         <input
                             type="file"
                             id="report-camera-input"
@@ -712,13 +700,11 @@ pub fn ReportDialog(
                             on:change=upload_camera_photo
                         />
 
-                        // Visor modal nativo <dialog> estilo Google Pixel Camera / Lens (sin galería)
                         <dialog
                             id="live-camera-dialog"
                             aria-labelledby="live-camera-title"
                             class="fixed inset-0 m-0 w-screen h-[100dvh] max-w-none max-h-none rounded-none sm:m-auto sm:w-full sm:max-w-[440px] sm:h-[88dvh] sm:max-h-[760px] sm:rounded-[28px] bg-[#111214] text-[#E3E3E3] p-0 border-0 sm:border sm:border-white/10 shadow-2xl overflow-hidden open:flex open:flex-col"
                         >
-                            // Top Google Camera bar (separada del encuadre para no tapar ni recortar la imagen)
                             <div class="shrink-0 bg-[#111214] px-4 py-3 flex items-center justify-between border-b border-white/10">
                                 <div class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-[#1E1F20] border border-white/10 min-w-0">
                                     <svg class="w-4 h-4 text-[#8AB4F8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -744,7 +730,6 @@ pub fn ReportDialog(
                                 </button>
                             </div>
 
-                            // Viewfinder sin zoom ni recorte (object-contain muestra el 100% del sensor)
                             <div class="relative flex-1 min-h-0 w-full bg-black flex items-center justify-center overflow-hidden">
                                 <video
                                     id="live-camera-video"
@@ -754,7 +739,6 @@ pub fn ReportDialog(
                                     class="w-full h-full object-contain"
                                 ></video>
 
-                                // Google Lens style subtle corner framing brackets
                                 <div class="pointer-events-none absolute inset-4 sm:inset-5">
                                     <div class="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-white/55 rounded-tl-xl"></div>
                                     <div class="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-white/55 rounded-tr-xl"></div>
@@ -763,7 +747,6 @@ pub fn ReportDialog(
                                 </div>
                             </div>
 
-                            // Bottom Google Pixel Camera control bar
                             <div class="shrink-0 bg-[#111214] px-6 pt-3.5 pb-6 sm:pb-5 border-t border-white/10 space-y-3.5">
                                 <p class="text-[11px] text-[#C4C7C5] text-center font-normal tracking-wide">
                                     "Encuadra el incidente · Captura directa sin galería"
@@ -823,7 +806,6 @@ pub fn ReportDialog(
                             </div>
                         </dialog>
 
-                        // Modal Header
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div>
                                 <h2 class="text-base font-bold text-slate-900">
@@ -855,7 +837,6 @@ pub fn ReportDialog(
                             </button>
                         </div>
 
-                        // Anti-Spam Cooldown Banner
                         {move || {
                             let cd = cooldown_remaining();
                             (cd > 0).then(|| view! {
@@ -871,7 +852,6 @@ pub fn ReportDialog(
                             })
                         }}
 
-                        // Duplicate Warning Banner
                         {move || nearby_duplicate().map(|(dup_alert, meters)| view! {
                             <div class="p-3 bg-red-50 rounded-xl border border-red-200 flex items-start space-x-2.5">
                                 <svg class="w-4 h-4 text-red-600 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -890,7 +870,6 @@ pub fn ReportDialog(
                             </div>
                         })}
 
-                        // Banner de Privacidad y 105 (solo en Mapa de Seguridad Ciudadana)
                         {move || (active_domain.get() == AlertDomain::Ciudadana).then(|| view! {
                             <div class="p-3 bg-indigo-50/90 rounded-2xl border border-indigo-200/90 text-[11px] text-indigo-950 space-y-1">
                                 <div class="font-bold flex items-center space-x-1.5">
@@ -909,16 +888,13 @@ pub fn ReportDialog(
                             </div>
                         })}
 
-                        // Error Banner
                         {move || error_message.get().map(|msg| view! {
                             <div class="p-3 bg-red-50 rounded-xl border border-red-200 text-[11px] text-red-700 font-medium">
                                 {msg}
                             </div>
                         })}
 
-                        // ==================== PASO 1: EVIDENCIA FOTOGRÁFICA (AL INICIO) ====================
                         <div class="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/90 space-y-3 shadow-2xs">
-                            // Card Header (Flat Apple Style - No Wrapping Blowouts)
                             <div class="flex items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5">
                                 <div class="flex items-center space-x-2 min-w-0">
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white uppercase tracking-wider shrink-0 whitespace-nowrap">
@@ -964,9 +940,7 @@ pub fn ReportDialog(
                                 }}
                             </p>
 
-                            // Photo Slots & Live Camera Button - No Gallery
                             <div class="grid grid-cols-2 gap-3 pt-0.5">
-                                // Slot 1 & 2 Photos
                                 {move || photos.get().into_iter().enumerate().map(|(idx, url)| {
                                     let is_first = idx == 0;
                                     let url_for_src = url.clone();
@@ -987,7 +961,6 @@ pub fn ReportDialog(
                                         }>
                                             <img src=display_src alt="Evidencia" class="w-full h-full object-cover" />
 
-                                            // Scanning Overlay
                                             {move || (is_first && is_analyzing_ai.get()).then(|| view! {
                                                 <div class="absolute inset-0 pointer-events-none">
                                                     <div class="gemini-laser-line"></div>
@@ -995,7 +968,6 @@ pub fn ReportDialog(
                                                 </div>
                                             })}
 
-                                            // Delete Button
                                             <button
                                                 type="button"
                                                 class="absolute top-2 right-2 w-6 h-6 bg-slate-900/80 hover:bg-rose-600 active:scale-95 text-white rounded-full flex items-center justify-center backdrop-blur-xs transition shadow-sm z-30 cursor-pointer"
@@ -1008,7 +980,6 @@ pub fn ReportDialog(
                                     }
                                 }).collect_view()}
 
-                                // Upload Placeholder Slot (if less than 2 photos)
                                 {move || if photos.get().len() == 0 {
                                     if is_uploading_photo.get() {
                                         view! {
@@ -1085,7 +1056,6 @@ pub fn ReportDialog(
                                 }}
                             </div>
 
-                            // Fallback hardware camera notice if getUserMedia is unavailable or denied
                             {move || camera_error.get().map(|cam_err| view! {
                                 <div class="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-[11px] space-y-2">
                                     <p class="font-medium leading-snug">{cam_err}</p>
@@ -1101,7 +1071,6 @@ pub fn ReportDialog(
                                 </div>
                             })}
 
-                            // AI Scanning Animated Card
                             {move || is_analyzing_ai.get().then(|| view! {
                                 <div class="p-3.5 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm flex items-center space-x-3.5 animate-in fade-in duration-200">
                                     <div class="w-9 h-9 rounded-xl bg-purple-600 flex items-center justify-center text-white shrink-0 shadow-sm">
@@ -1126,7 +1095,6 @@ pub fn ReportDialog(
                                 </div>
                             })}
 
-                            // Redesigned Symmetrical Rejection Card (clean aesthetics, balanced layout)
                             {move || ai_block_reason.get().map(|reason| view! {
                                 <div class="rounded-2xl bg-rose-50/90 border border-rose-200/90 p-3.5 shadow-2xs space-y-2.5 animate-in fade-in duration-150">
                                     <div class="flex items-center justify-between gap-2">
@@ -1152,7 +1120,7 @@ pub fn ReportDialog(
                                             <span>"Descartar"</span>
                                         </button>
                                     </div>
-                                    
+
                                     <div class="p-3 bg-white rounded-xl border border-rose-100/90 text-xs text-rose-950 leading-relaxed font-normal">
                                         {reason}
                                     </div>
@@ -1164,7 +1132,6 @@ pub fn ReportDialog(
                                 </div>
                             })}
 
-                            // Success Notice Banner (when AI approved the evidence)
                             {move || ai_notice.get().map(|(msg, kind)| {
                                 if kind == "success" {
                                     view! {
@@ -1193,7 +1160,6 @@ pub fn ReportDialog(
                             })}
                         </div>
 
-                        // ==================== PASO 2: UBICACIÓN Y CONFIRMACIÓN ====================
                         <div class="space-y-3.5 pt-1">
                             <div class="flex items-center space-x-2 pb-0.5">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-900 text-white shrink-0 whitespace-nowrap">
@@ -1204,7 +1170,6 @@ pub fn ReportDialog(
                                 </h3>
                             </div>
 
-                            // Location & GPS row
                             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
                                 <div class="flex items-center justify-between text-[11px]">
                                     <span class="font-bold text-slate-400 uppercase tracking-wider text-[10px]">"Ubicación y Verificación GPS"</span>
@@ -1242,7 +1207,6 @@ pub fn ReportDialog(
                                     })}
                                 </div>
 
-                                // GPS Verification Pill (Inline privacy + anti-remote-spam feedback)
                                 {move || {
                                     if let Some(err_gps) = gps_check_error() {
                                         view! {
@@ -1268,7 +1232,6 @@ pub fn ReportDialog(
                                 }}
                             </div>
 
-                            // Form Inputs
                             <div class="space-y-3.5 text-xs">
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
@@ -1372,7 +1335,6 @@ pub fn ReportDialog(
                             </div>
                         </div>
 
-                        // Footer Buttons
                         <div class="flex justify-end space-x-2.5 border-t border-slate-100 pt-3">
                             <button
                                 type="button"

@@ -1,6 +1,3 @@
-//! Pestaña "Rutas y Flota" del panel de autoridades:
-//! camiones en recorrido en vivo, gestión de rutas (con editor visual) y flota.
-
 use leptos::*;
 
 use crate::api::{admin_url, route_detail_url, routes_url, run_action_url, trucks_url};
@@ -35,7 +32,6 @@ pub fn FleetRoutesTab(
     let trucks = create_rw_signal(Vec::<FleetTruck>::new());
     let loading = create_rw_signal(false);
     let message = create_rw_signal(None::<(bool, String)>);
-    // Some(None) = nueva ruta; Some(Some(r)) = editar r
     let editing = create_rw_signal(None::<Option<CollectionRoute>>);
     let now_ms = create_rw_signal(js_sys::Date::now());
     let _ = set_interval_with_handle(move || now_ms.set(js_sys::Date::now()), std::time::Duration::from_secs(5));
@@ -111,7 +107,6 @@ pub fn FleetRoutesTab(
                 </div>
             })}
 
-            // KPIs
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div class=format!("p-3.5 {}", card)>
                     <p class="text-xs font-medium text-slate-500">"Camiones en recorrido"</p>
@@ -137,7 +132,6 @@ pub fn FleetRoutesTab(
                 </div>
             </div>
 
-            // Flota en vivo
             <section class=format!("{} p-4 space-y-3", card)>
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-bold text-slate-900">"🚛 Flota en vivo"</h3>
@@ -201,7 +195,6 @@ pub fn FleetRoutesTab(
                 }}
             </section>
 
-            // Rutas
             <section class=format!("{} p-4 space-y-3", card)>
                 <div class="flex items-center justify-between gap-2">
                     <div>
@@ -288,7 +281,6 @@ pub fn FleetRoutesTab(
                 }}
             </section>
 
-            // Camiones
             <section class=format!("{} p-4 space-y-3", card)>
                 <div class="flex items-center justify-between gap-2">
                     <div>
@@ -324,7 +316,6 @@ pub fn FleetRoutesTab(
                 }}
             </section>
 
-            // Editor modal
             {move || editing.get().map(|target| view! {
                 <RouteEditor
                     route=target

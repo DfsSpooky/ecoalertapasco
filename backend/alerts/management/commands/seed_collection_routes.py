@@ -5,7 +5,6 @@ from django.db import transaction
 
 from alerts.models import CollectionRoute, RouteStop, WastePoint
 
-# Ruta inicial que antes vivía fija en el frontend (TRUCK_ROUTE_POINTS)
 INITIAL_ROUTES = [
     {
         'name': 'Ruta Centro Yanacancha - Chaupimarca',

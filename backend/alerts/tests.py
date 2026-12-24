@@ -30,13 +30,11 @@ class EcoAlertaTests(TestCase):
         }
 
     def test_alert_creation_requires_login(self):
-        """Validar que un usuario sin autenticar NO puede crear alertas (401)."""
         response = self.client.post('/api/alerts/', self.alert_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(Alert.objects.count(), 0)
 
     def test_authenticated_citizen_can_create_alert(self):
-        """Validar que un ciudadano autenticado sí puede registrar una alerta (201)."""
         self.client.force_authenticate(user=self.citizen)
         response = self.client.post('/api/alerts/', self.alert_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -46,17 +44,14 @@ class EcoAlertaTests(TestCase):
         self.assertIn('Reportado por ciudadano1', alert.history_log)
 
     def test_citizen_cannot_resolve_alert(self):
-        """Validar que un ciudadano común NO puede resolver una alerta (403)."""
         self.client.force_authenticate(user=self.citizen)
         create_resp = self.client.post('/api/alerts/', self.alert_data, format='json')
         alert_id = create_resp.data['id']
 
-        # Intento de marcarla como resuelta
         patch_resp = self.client.patch(f'/api/alerts/{alert_id}/', {'status': 'solved', 'resolution_comment': 'Resuelto por mi'}, format='json')
         self.assertEqual(patch_resp.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_staff_authority_can_resolve_alert(self):
-        """Validar que el personal autorizado (is_staff=True) sí puede resolver alertas."""
         self.client.force_authenticate(user=self.citizen)
         create_resp = self.client.post('/api/alerts/', self.alert_data, format='json')
         alert_id = create_resp.data['id']
@@ -77,7 +72,6 @@ class EcoAlertaTests(TestCase):
         self.assertIn('Solucionado por autoridad1', alert.history_log)
 
     def test_waste_points_public_listing(self):
-        """Validar que los puntos limpios y de acopio son públicos y se consultan correctamente."""
         WastePoint.objects.create(
             name='Contenedor Yanacancha Central',
             description='Punto limpio',
@@ -92,8 +86,6 @@ class EcoAlertaTests(TestCase):
         self.assertEqual(len(response.data), 1)
 
     def test_citizen_registration_and_login(self):
-        """Validar el registro con Turnstile (is_staff=False garantizado) y login de autoridades."""
-        # Registro ciudadano seguro con test dummy token
         reg_resp = self.client.post('/api/auth/register/', {
             'username': 'nuevo_vecino',
             'email': 'vecino@pasco.gob.pe',
@@ -104,7 +96,6 @@ class EcoAlertaTests(TestCase):
         self.assertIn('token', reg_resp.data)
         self.assertFalse(reg_resp.data['is_staff'])
 
-        # Login para autoridades / personal registrado sí debe funcionar
         login_resp = self.client.post('/api/auth/login/', {
             'username': 'autoridad1',
             'password': 'password123'
@@ -114,7 +105,6 @@ class EcoAlertaTests(TestCase):
         self.assertTrue(login_resp.data['is_staff'])
 
     def test_image_upload_extension_validation(self):
-        """Validar rechazo de archivos que no son imágenes válidas."""
         self.client.force_authenticate(user=self.citizen)
         invalid_file = SimpleUploadedFile("script.sh", b"echo hello", content_type="text/x-sh")
         response = self.client.post('/api/upload/', {'image': invalid_file}, format='multipart')
@@ -122,7 +112,6 @@ class EcoAlertaTests(TestCase):
         self.assertIn('Formato no permitido', response.data['error'])
 
     def test_image_upload_compresses_and_converts_to_webp(self):
-        """Validar que una imagen JPG es convertida y comprimida automáticamente a WebP."""
         self.client.force_authenticate(user=self.citizen)
         import io
         from PIL import Image
@@ -140,12 +129,10 @@ class EcoAlertaTests(TestCase):
         self.assertIn('compressed_size_kb', response.data)
 
     def test_anti_spam_cooldown_rejects_immediate_second_alert(self):
-        """Validar que un usuario no puede enviar una segunda alerta antes de 60s."""
         self.client.force_authenticate(user=self.citizen)
         resp1 = self.client.post('/api/alerts/', self.alert_data, format='json')
         self.assertEqual(resp1.status_code, status.HTTP_201_CREATED)
 
-        # Intento inmediato de crear otra alerta en ubicación distinta
         other_alert = self.alert_data.copy()
         other_alert['latitude'] = -10.6800
         other_alert['longitude'] = -76.2800
@@ -156,18 +143,15 @@ class EcoAlertaTests(TestCase):
         self.assertIn('Debes esperar', str(resp2.data))
 
     def test_anti_spam_duplicate_proximity_rejects_same_category_within_50m(self):
-        """Validar que otro usuario no puede crear una alerta duplicada en radio de 50m."""
         self.client.force_authenticate(user=self.citizen)
         resp1 = self.client.post('/api/alerts/', self.alert_data, format='json')
         self.assertEqual(resp1.status_code, status.HTTP_201_CREATED)
 
-        # Segundo ciudadano intenta reportar lo mismo a 10 metros
         other_citizen = User.objects.create_user(username='vecino2', email='v2@example.com', password='pass')
         self.client.force_authenticate(user=other_citizen)
 
         near_alert = self.alert_data.copy()
         near_alert['title'] = 'Derrame similar reportado por otro vecino'
-        # Aproximadamente 10 metros de diferencia (~0.00009 grados)
         near_alert['latitude'] = self.alert_data['latitude'] + 0.00009
 
         resp2 = self.client.post('/api/alerts/', near_alert, format='json')
@@ -175,7 +159,6 @@ class EcoAlertaTests(TestCase):
         self.assertIn('Ya existe una alerta activa', str(resp2.data))
 
     def test_community_confirmation_upvote(self):
-        """Validar que ciudadanos pueden confirmar/apoyar alertas existentes (+1)."""
         self.client.force_authenticate(user=self.citizen)
         create_resp = self.client.post('/api/alerts/', self.alert_data, format='json')
         alert_id = create_resp.data['id']
@@ -183,20 +166,17 @@ class EcoAlertaTests(TestCase):
         other_citizen = User.objects.create_user(username='apoyante1', email='apoyo@example.com', password='pass')
         self.client.force_authenticate(user=other_citizen)
 
-        # Confirmar
         conf_resp = self.client.post(f'/api/alerts/{alert_id}/confirm/')
         self.assertEqual(conf_resp.status_code, status.HTTP_200_OK)
         self.assertTrue(conf_resp.data['confirmed'])
         self.assertEqual(conf_resp.data['confirmations_count'], 1)
 
-        # Desconfirmar
         unconf_resp = self.client.post(f'/api/alerts/{alert_id}/confirm/')
         self.assertEqual(unconf_resp.status_code, status.HTTP_200_OK)
         self.assertFalse(unconf_resp.data['confirmed'])
         self.assertEqual(unconf_resp.data['confirmations_count'], 0)
 
     def test_export_alerts_csv(self):
-        """Validar la descarga de reportes en formato CSV."""
         self.client.force_authenticate(user=self.citizen)
         self.client.post('/api/alerts/', self.alert_data, format='json')
 
@@ -208,13 +188,10 @@ class EcoAlertaTests(TestCase):
         self.assertIn('Contaminación de Agua en Río San Juan', content)
 
     def test_system_settings_gemini_key_permissions(self):
-        """Validar que solo el administrador puede configurar la API Key de Gemini."""
-        # Usuario común no puede guardar
         self.client.force_authenticate(user=self.citizen)
         fail_resp = self.client.post('/api/system/settings/', {'gemini_api_key': 'AIzaFakeKey123'}, format='json')
         self.assertEqual(fail_resp.status_code, status.HTTP_403_FORBIDDEN)
 
-        # Staff sí puede guardar
         self.client.force_authenticate(user=self.staff_user)
         ok_resp = self.client.post('/api/system/settings/', {'gemini_api_key': 'AIzaFakeKey123'}, format='json')
         self.assertEqual(ok_resp.status_code, status.HTTP_200_OK)
@@ -222,13 +199,11 @@ class EcoAlertaTests(TestCase):
         self.assertEqual(ok_resp.data['masked_key'], 'AIza...y123')
 
     def test_ai_analysis_requires_authentication(self):
-        """Validar que usuarios anónimos no pueden invocar el analizador de IA."""
         self.client.force_authenticate(user=None)
         resp = self.client.post('/api/ai/analyze-evidence/', {'image_url': 'http://example.com/test.jpg'}, format='json')
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_ai_analysis_pre_cache_prevents_gemini_reinvocation(self):
-        """Validar que si una imagen ya está analizada en caché, se responde con is_cached sin llamar a la API."""
         from django.core.cache import cache
         self.client.force_authenticate(user=self.citizen)
 
@@ -245,11 +220,9 @@ class EcoAlertaTests(TestCase):
         test_url = '/media/uploads/test_evidencia_cached.webp'
         clean_name = 'test_evidencia_cached.webp'
 
-        # Simular que el archivo local existe o está registrado en caché
         cache.set(f"analysis_res_{test_url}", fake_analysis, timeout=3600)
         cache.set(f"analysis_res_{clean_name}", fake_analysis, timeout=3600)
 
-        # Crear dummy en disco para que pase la verificación de archivo local
         os.makedirs(os.path.join(settings.MEDIA_ROOT, 'uploads'), exist_ok=True)
         local_path = os.path.join(settings.MEDIA_ROOT, 'uploads', clean_name)
         with open(local_path, 'wb') as f:
@@ -266,15 +239,12 @@ class EcoAlertaTests(TestCase):
                 os.remove(local_path)
 
     def test_ai_analysis_concurrency_lock_rejects_simultaneous_requests(self):
-        """Validar que el candado atómico anti-concurrencia rechaza peticiones simultáneas del mismo usuario (HTTP 429)."""
         from django.core.cache import cache
         self.client.force_authenticate(user=self.citizen)
 
-        # Establecer el candado activo como si una petición estuviese en curso
         lock_key = f"gemini_lock_{self.citizen.id}"
         cache.set(lock_key, True, timeout=12)
 
-        # Crear archivo temporal
         clean_name = 'test_lock_image.webp'
         os.makedirs(os.path.join(settings.MEDIA_ROOT, 'uploads'), exist_ok=True)
         local_path = os.path.join(settings.MEDIA_ROOT, 'uploads', clean_name)
@@ -291,7 +261,6 @@ class EcoAlertaTests(TestCase):
                 os.remove(local_path)
 
     def test_citizen_cannot_mass_assign_status_or_resolution(self):
-        """Validar que un ciudadano no puede inyectar status 'solved' ni resolución al crear una alerta."""
         self.client.force_authenticate(user=self.citizen)
         tampered_data = self.alert_data.copy()
         tampered_data['status'] = 'solved'
@@ -308,39 +277,29 @@ class EcoAlertaTests(TestCase):
         self.assertIsNone(created_alert.resolved_at)
 
     def test_citizen_cannot_self_confirm_own_alert(self):
-        """Validar que un usuario no puede inflar con (+1) su propio reporte ambiental."""
         self.client.force_authenticate(user=self.citizen)
         create_resp = self.client.post('/api/alerts/', self.alert_data, format='json')
         self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
         alert_id = create_resp.data['id']
 
-        # El mismo ciudadano intenta respaldarse a sí mismo
         conf_resp = self.client.post(f'/api/alerts/{alert_id}/confirm/')
         self.assertEqual(conf_resp.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('No puedes respaldar tu propia denuncia', str(conf_resp.data))
 
     def test_logout_invalidates_token(self):
-        """Validar que el cierre de sesión elimina e invalida el token en el servidor."""
         from rest_framework.authtoken.models import Token
         token, _ = Token.objects.get_or_create(user=self.citizen)
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
 
-        # Cerrar sesión en el backend
         logout_resp = self.client.post('/api/auth/logout/')
         self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
         self.assertFalse(Token.objects.filter(key=token.key).exists())
 
-        # Petición posterior con el mismo token debe ser rechazada (401)
         followup_resp = self.client.get('/api/auth/profile/')
         self.assertEqual(followup_resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-
-
-
-
 class CollectionRouteFleetTests(TestCase):
-    """Fase 1 del seguimiento de camiones: rutas, flota y permisos."""
 
     def setUp(self):
         from django.contrib.auth.models import Group
@@ -465,7 +424,6 @@ class CollectionRouteFleetTests(TestCase):
 
 
 class RouteBroadcastTests(TestCase):
-    """Las rutas se difunden por WebSocket al publicarse, editarse o retirarse."""
 
     def _capture(self):
         from unittest import mock
@@ -484,7 +442,6 @@ class RouteBroadcastTests(TestCase):
 
 
 class DriverTrackingTests(TestCase):
-    """Fase 2: Modo Recolector, ciclo de vida del turno e ingesta de GPS."""
 
     def setUp(self):
         import time
@@ -536,7 +493,6 @@ class DriverTrackingTests(TestCase):
         again = self._start()
         self.assertEqual(again.status_code, status.HTTP_200_OK)
         self.assertEqual(again.data['id'], first.data['id'])
-        # Otro conductor (vía autoridad) no puede abrir un segundo turno con el mismo camión
         self.assertEqual(self._start(self.staff_user).status_code, status.HTTP_409_CONFLICT)
 
     def test_lifecycle_transitions(self):
@@ -547,7 +503,6 @@ class DriverTrackingTests(TestCase):
         res = self.client.post(f'/api/runs/{run_id}/finish/')
         self.assertEqual(res.data['status'], 'finished')
         self.assertIsNotNone(res.data['ended_at'])
-        # Tras finalizar, el camión queda libre para un nuevo turno
         self.assertEqual(self._start().status_code, status.HTTP_201_CREATED)
 
     def test_other_driver_cannot_touch_run(self):
@@ -567,12 +522,12 @@ class DriverTrackingTests(TestCase):
         run_id = self._start().data['id']
         points = [
             self._point(0),
-            self._point(1, lat=-10.66001),               # < 2 s desde la anterior → descartada
-            self._point(5, lat=-10.6601),                # ok (~11 m en 5 s)
-            self._point(10, lat=-10.6602, accuracy=500),  # precisión mala → descartada
-            self._point(15, lat=-10.70),                 # salto de ~4 km en 10 s → descartado
-            self._point(40, lat=-10.6610),               # ok, > 15 s → se guarda en historial
-            {'lat': 'x', 'lng': 1, 'ts': self.now_ms},    # inválido
+            self._point(1, lat=-10.66001),
+            self._point(5, lat=-10.6601),
+            self._point(10, lat=-10.6602, accuracy=500),
+            self._point(15, lat=-10.70),
+            self._point(40, lat=-10.6610),
+            {'lat': 'x', 'lng': 1, 'ts': self.now_ms},
         ]
         res = self.client.post(f'/api/runs/{run_id}/positions/', {'points': points}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
@@ -581,7 +536,6 @@ class DriverTrackingTests(TestCase):
         run = RouteRun.objects.get(pk=run_id)
         self.assertAlmostEqual(run.last_latitude, -10.6610)
         self.assertEqual(run.last_speed_kmh, 18.0)
-        # Se guarda el primero y el de +40 s; el de +5 s está a < 15 s y < 40 m del anterior
         self.assertEqual(run.positions.count(), 2)
 
     def test_positions_rejected_when_paused(self):
@@ -596,7 +550,7 @@ class DriverTrackingTests(TestCase):
         run_id = self._start().data['id']
         with mock.patch('alerts.tracking._send') as sent, self.captureOnCommitCallbacks(execute=True):
             self.client.post(f'/api/runs/{run_id}/positions/', {'points': [self._point(0), self._point(6, lat=-10.6601)]}, format='json')
-        self.assertEqual(sent.call_count, 1)  # solo la última posición del lote
+        self.assertEqual(sent.call_count, 1)
         payload = sent.call_args[0][0]
         self.assertEqual(payload['type'], 'map.truck.position')
         self.assertAlmostEqual(payload['position']['latitude'], -10.6601)
@@ -618,7 +572,6 @@ class DriverTrackingTests(TestCase):
 
 
 class RouteEditorBackendTests(TestCase):
-    """Fase 3: puntos de control, ajuste a calles (OSRM) y borrado seguro."""
 
     def setUp(self):
         from django.core.cache import cache
@@ -654,7 +607,7 @@ class RouteEditorBackendTests(TestCase):
             res = self.client.post('/api/routes/snap/', {'waypoints': self.waypoints}, format='json')
             self.client.post('/api/routes/snap/', {'waypoints': self.waypoints}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
-        self.assertEqual(res.data['path'][0], [-10.6625, -76.2555])  # convertido de [lng, lat]
+        self.assertEqual(res.data['path'][0], [-10.6625, -76.2555])
         self.assertEqual(res.data['distance_m'], 412.3)
         self.assertEqual(get.call_count, 1)
         self.assertIn('-76.255500,-10.662500;-76.253000,-10.664000', get.call_args[0][0])
@@ -762,7 +715,6 @@ class CitizenSecurityAlertsTests(TestCase):
         self.assertGreater(ttl_hours, 5.9)
         self.assertLessEqual(ttl_hours, 6.05)
 
-        # Público (/api/sync/) nunca ve username ni reported_by
         self.client.force_authenticate(user=None)
         sync_res = self.client.get('/api/sync/')
         self.assertEqual(sync_res.status_code, status.HTTP_200_OK)
@@ -773,7 +725,6 @@ class CitizenSecurityAlertsTests(TestCase):
         self.assertIsNone(pub['reported_by'])
         self.assertNotIn('vecino_real', pub['history_log'] or '')
 
-        # Al expirar las 6h desaparece del mapa público, pero Serenazgo con include_expired=1 sigue viéndola
         Alert.objects.filter(pk=alert.id).update(expires_at=timezone.now() - timezone.timedelta(minutes=5))
         sync_after = self.client.get('/api/sync/')
         self.assertEqual(len(sync_after.data['alerts']), 0)
@@ -784,7 +735,6 @@ class CitizenSecurityAlertsTests(TestCase):
         self.assertEqual(len(sereno_hist.data), 1)
 
     def test_private_evidence_upload_and_serenazgo_only_access(self):
-        # Anónimo no puede subir evidencia privada
         anon_up = self.client.post('/api/upload/?scope=ciudadana', {'image': self._make_webp_upload()}, format='multipart')
         self.assertEqual(anon_up.status_code, status.HTTP_401_UNAUTHORIZED)
 
@@ -799,14 +749,12 @@ class CitizenSecurityAlertsTests(TestCase):
         self.assertEqual(create_res.status_code, status.HTTP_201_CREATED, create_res.data)
         alert_id = create_res.data['id']
 
-        # Público no recibe image_url en /api/sync/, solo has_private_evidence=True
         self.client.force_authenticate(user=None)
         sync_res = self.client.get('/api/sync/')
         pub = sync_res.data['alerts'][0]
         self.assertIsNone(pub['image_url'])
         self.assertTrue(pub['has_private_evidence'])
 
-        # Anónimo, otro ciudadano y staff ambiental NO pueden abrir el endpoint protegido
         ev_url = f'/api/alerts/{alert_id}/evidence/1/'
         self.assertEqual(self.client.get(ev_url).status_code, status.HTTP_401_UNAUTHORIZED)
 
@@ -816,7 +764,6 @@ class CitizenSecurityAlertsTests(TestCase):
         self.client.force_authenticate(user=self.env_staff)
         self.assertEqual(self.client.get(ev_url).status_code, status.HTTP_403_FORBIDDEN)
 
-        # Serenazgo, superusuario y el propio denunciante sí pueden ver la evidencia
         for allowed_user in (self.serenazgo_user, self.superuser, self.citizen):
             self.client.force_authenticate(user=allowed_user)
             resp = self.client.get(ev_url)
@@ -840,14 +787,12 @@ class CitizenSecurityAlertsTests(TestCase):
             reported_by=self.citizen,
         )
 
-        # Staff ambiental no-superuser NO puede gestionar alertas ciudadanas
         self.client.force_authenticate(user=self.env_staff)
         self.assertEqual(
             self.client.patch(f'/api/alerts/{citizen_alert_id}/', {'status': 'solved'}, format='json').status_code,
             status.HTTP_403_FORBIDDEN,
         )
 
-        # Serenazgo sí gestiona ciudadanas, pero NO ambientales
         self.client.force_authenticate(user=self.serenazgo_user)
         self.assertEqual(
             self.client.patch(f'/api/alerts/{citizen_alert_id}/', {'status': 'solved', 'resolution_comment': 'Patrulla en zona'}, format='json').status_code,
@@ -858,7 +803,6 @@ class CitizenSecurityAlertsTests(TestCase):
             status.HTTP_403_FORBIDDEN,
         )
 
-        # Verificación QR pública ambiental y export_csv ciudadano bloqueados al público
         self.client.force_authenticate(user=None)
         self.assertEqual(self.client.get(f'/api/alerts/{citizen_alert_id}/verify/').status_code, status.HTTP_404_NOT_FOUND)
         self.assertEqual(self.client.get('/api/alerts/export_csv/?domain=ciudadana').status_code, status.HTTP_403_FORBIDDEN)
@@ -1048,13 +992,11 @@ class LiveEvidenceAndGpsIntegrityTests(TestCase):
     def test_environmental_alert_requires_photo_and_nearby_gps(self):
         self.client.force_authenticate(user=self.citizen)
 
-        # 1. Sin foto -> 400
         no_photo = dict(self.base_env_payload)
         res_no_photo = self.client.post('/api/alerts/', no_photo, format='json')
         self.assertEqual(res_no_photo.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('fotografía en vivo', str(res_no_photo.data))
 
-        # Subir foto válida de cámara en vivo
         img_bytes = self._make_textured_image(seed=1)
         up_file = SimpleUploadedFile('camara_1.jpg', img_bytes, content_type='image/jpeg')
         up_res = self.client.post(
@@ -1067,7 +1009,6 @@ class LiveEvidenceAndGpsIntegrityTests(TestCase):
         self.assertTrue(up_res.data['sha256'])
         self.assertEqual(len(up_res.data['phash']), 16)
 
-        # 2. Sin GPS del dispositivo -> 400
         no_gps = dict(self.base_env_payload, image_url=up_res.data['url'])
         no_gps.pop('reporter_latitude')
         no_gps.pop('reporter_longitude')
@@ -1075,13 +1016,11 @@ class LiveEvidenceAndGpsIntegrityTests(TestCase):
         self.assertEqual(res_no_gps.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('GPS', str(res_no_gps.data))
 
-        # 3. Con GPS lejano (> 300m) -> 400
         far_gps = dict(self.base_env_payload, image_url=up_res.data['url'], reporter_latitude=-10.6720)
         res_far = self.client.post('/api/alerts/', far_gps, format='json')
         self.assertEqual(res_far.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('metros del punto marcado', str(res_far.data))
 
-        # 4. Con foto en vivo + GPS cercano (< 300m) -> 201 y sin filtrar coords privadas del denunciante
         ok_payload = dict(self.base_env_payload, image_url=up_res.data['url'])
         res_ok = self.client.post('/api/alerts/', ok_payload, format='json')
         self.assertEqual(res_ok.status_code, status.HTTP_201_CREATED, res_ok.data)
@@ -1117,7 +1056,6 @@ class LiveEvidenceAndGpsIntegrityTests(TestCase):
         create1 = self.client.post('/api/alerts/', p1, format='json')
         self.assertEqual(create1.status_code, status.HTTP_201_CREATED)
 
-        # Otro usuario intenta subir la misma foto exacta en otro lugar -> 400 en upload
         self.client.force_authenticate(user=self.other_citizen)
         up_dup_exact = self.client.post(
             '/api/upload/?purpose=alert',
@@ -1127,7 +1065,6 @@ class LiveEvidenceAndGpsIntegrityTests(TestCase):
         self.assertEqual(up_dup_exact.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('ya fue utilizada', str(up_dup_exact.data))
 
-        # Intento con leve recorte/recompresión/reescalado (dHash perceptual) -> 400 en upload
         cropped_bytes = self._make_textured_image(seed=3, size=(400, 300), crop_margin=4, format_name='PNG')
         up_dup_perceptual = self.client.post(
             '/api/upload/?purpose=alert',
@@ -1137,7 +1074,6 @@ class LiveEvidenceAndGpsIntegrityTests(TestCase):
         self.assertEqual(up_dup_perceptual.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('ya fue utilizada', str(up_dup_perceptual.data))
 
-        # Incluso si se sube sin purpose=alert, perform_create debe bloquear el reporte duplicado
         up_bypass = self.client.post(
             '/api/upload/',
             {'image': SimpleUploadedFile('bypass.png', cropped_bytes, content_type='image/png')},
@@ -1157,7 +1093,6 @@ class LiveEvidenceAndGpsIntegrityTests(TestCase):
         self.assertEqual(blocked_create.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('ya fue utilizada', str(blocked_create.data))
 
-        # Foto genuinamente distinta en otra ubicación -> 201 OK
         img2_bytes = self._make_textured_image(seed=9, size=(400, 300))
         up2 = self.client.post(
             '/api/upload/?purpose=alert',
@@ -1205,12 +1140,10 @@ class SerenazgoNotificationTests(TestCase):
         self.sereno.groups.add(sereno_group)
 
     def test_push_endpoints_require_authority_and_manage_subscriptions(self):
-        # Ciudadano común no puede leer llave VAPID ni suscribirse como autoridad
         self.client.force_authenticate(user=self.citizen)
         r_cit = self.client.get('/api/push/vapid-key/')
         self.assertEqual(r_cit.status_code, status.HTTP_403_FORBIDDEN)
 
-        # Serenazgo sí puede obtener llave VAPID y suscribirse
         self.client.force_authenticate(user=self.sereno)
         r_key = self.client.get('/api/push/vapid-key/')
         self.assertEqual(r_key.status_code, status.HTTP_200_OK)
@@ -1281,7 +1214,6 @@ class SerenazgoNotificationTests(TestCase):
         with patch('alerts.notifications.webpush', side_effect=fake_webpush) as mock_wp:
             sent = send_push_for_alert(alert_ciudadana.id)
 
-        # Debe enviar a Serenazgo y Admin (ciudadana), NO a staff ambiental puro
         self.assertEqual(sent, 1)
         called_endpoints = {c.kwargs['subscription_info']['endpoint'] for c in mock_wp.call_args_list}
         self.assertIn(sub_sereno.endpoint, called_endpoints)
@@ -1324,7 +1256,6 @@ class SerenazgoNotificationTests(TestCase):
         self.assertIn('https://maps.google.com/?q=-10.665000,-76.252000', sent_json['text'])
         self.assertIn(f'https://ecoalerta.duckdns.org/?vista=ciudadana&amp;alert_id={alert_sec.id}', sent_json['text'])
 
-        # Verificar endpoint TestTelegramView y SystemSettingsView
         self.client.force_authenticate(user=self.admin_user)
         with patch('alerts.notifications.httpx.post', return_value=mock_resp):
             r_test = self.client.post('/api/system/test-telegram/', {}, format='json')
@@ -1336,6 +1267,3 @@ class SerenazgoNotificationTests(TestCase):
         self.assertTrue(r_get.data['telegram_enabled'])
         self.assertTrue(r_get.data['has_telegram_token'])
         self.assertEqual(r_get.data['telegram_chat_id'], '-10099887766')
-
-
-

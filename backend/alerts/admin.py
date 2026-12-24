@@ -54,7 +54,6 @@ def test_gemini_connection(modeladmin, request, queryset):
     active_model = SystemConfig.get_value('gemini_model', default='gemini-3.8-flash')
     api_key = SystemConfig.get_value('gemini_api_key')
 
-    # Si seleccionó el registro de clave o modelo, verificar si tiene valor
     for conf in queryset:
         if conf.key == 'gemini_api_key' and conf.value.strip():
             api_key = conf.value.strip()
@@ -232,12 +231,6 @@ class WastePointAdmin(admin.ModelAdmin):
     list_filter = ('type', 'fill_level')
     search_fields = ('name', 'address', 'description')
 
-
-
-
-# ---------------------------------------------------------------------------
-# Flota y rutas de recolección
-# ---------------------------------------------------------------------------
 
 @admin.register(Truck)
 class TruckAdmin(admin.ModelAdmin):

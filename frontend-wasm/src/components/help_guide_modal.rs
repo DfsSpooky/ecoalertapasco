@@ -11,13 +11,10 @@ pub fn HelpGuideModal(
         {move || show_modal.get().then(|| {
             view! {
                 <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-                    // Google Material 3 Help Center Surface Container
                     <div class="bg-white rounded-3xl shadow-[0_24px_50px_rgba(32,33,36,0.22),0_4px_16px_rgba(32,33,36,0.08)] border border-slate-200/90 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
-                        
-                        // Google Iconic 4-Color Accent Strip
+
                         <div class="h-1 w-full bg-gradient-to-r from-blue-500 via-red-500 via-amber-400 to-emerald-500 shrink-0"></div>
 
-                        // Google Help Center Header
                         <div class="px-6 pt-5 pb-4 bg-white border-b border-slate-100 flex flex-col gap-3 shrink-0">
                             <div class="flex items-start justify-between gap-4">
                                 <div class="flex items-center space-x-3">
@@ -47,7 +44,6 @@ pub fn HelpGuideModal(
                                 </button>
                             </div>
 
-                            // Google Search Input Bar
                             <div class="relative flex items-center w-full mt-1">
                                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 pointer-events-none"></i>
                                 <input
@@ -68,7 +64,6 @@ pub fn HelpGuideModal(
                                 })}
                             </div>
 
-                            // Google Material Filter Chips
                             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
                                 <button
                                     class=move || {
@@ -157,10 +152,8 @@ pub fn HelpGuideModal(
                             </div>
                         </div>
 
-                        // Knowledge Base Articles List
                         <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs text-slate-700 leading-relaxed bg-slate-50/50">
-                            
-                            // Article 1: Reportes Ambientales
+
                             {move || {
                                 let q = search_query.get().to_lowercase();
                                 let cat = active_category.get();
@@ -202,7 +195,6 @@ pub fn HelpGuideModal(
                                             </div>
                                         </div>
 
-                                        // Google Support Tip Box
                                         <div class="bg-blue-50/70 border border-blue-100/80 rounded-xl p-3 text-[11px] text-blue-900 flex items-start space-x-2.5">
                                             <i class="fa-solid fa-lightbulb text-blue-600 mt-0.5 shrink-0 text-xs"></i>
                                             <span><strong>"Sugerencia de Google EcoAlerta:"</strong> " El sistema geolocaliza automáticamente la cota altitudinal y coordenadas UTM de Cerro de Pasco para respaldar actas con validez legal."</span>
@@ -211,7 +203,6 @@ pub fn HelpGuideModal(
                                 })
                             }}
 
-                            // Article 2: Respaldos Vecinales
                             {move || {
                                 let q = search_query.get().to_lowercase();
                                 let cat = active_category.get();
@@ -253,7 +244,6 @@ pub fn HelpGuideModal(
                                             </div>
                                         </div>
 
-                                        // Google Support Tip Box
                                         <div class="bg-emerald-50/70 border border-emerald-100/80 rounded-xl p-3 text-[11px] text-emerald-900 flex items-start space-x-2.5">
                                             <i class="fa-solid fa-shield-halved text-emerald-600 mt-0.5 shrink-0 text-xs"></i>
                                             <span><strong>"Impacto vecinal:"</strong> " Un caso con múltiples respaldos es considerado emergencia ambiental por las autoridades distritales."</span>
@@ -262,7 +252,6 @@ pub fn HelpGuideModal(
                                 })
                             }}
 
-                            // Article 3: Acuerdos SLA
                             {move || {
                                 let q = search_query.get().to_lowercase();
                                 let cat = active_category.get();
@@ -289,7 +278,6 @@ pub fn HelpGuideModal(
                                             "Cada denuncia categorizada activa un cronómetro de fiscalización obligatoria con plazos máximos normados según el grado de severidad ambiental:"
                                         </p>
 
-                                        // SLA Cards Grid (Google Material style)
                                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                                             <div class="p-3 rounded-xl bg-red-50/60 border border-red-100 flex flex-col justify-between">
                                                 <div>
@@ -331,7 +319,6 @@ pub fn HelpGuideModal(
                                             </div>
                                         </div>
 
-                                        // Google Support Tip Box
                                         <div class="bg-amber-50/70 border border-amber-100/80 rounded-xl p-3 text-[11px] text-amber-900 flex items-start space-x-2.5">
                                             <i class="fa-solid fa-bell text-amber-600 mt-0.5 shrink-0 text-xs"></i>
                                             <span><strong>"Garantía de Transparencia:"</strong> " Si un caso excede su plazo sin atención, el estado cambia a 'Vencido' de forma pública e irrevocable en el portal ciudadano."</span>
@@ -340,7 +327,6 @@ pub fn HelpGuideModal(
                                 })
                             }}
 
-                            // Article 4: Puntos Limpios & Camión
                             {move || {
                                 let q = search_query.get().to_lowercase();
                                 let cat = active_category.get();
@@ -382,7 +368,6 @@ pub fn HelpGuideModal(
                                             </div>
                                         </div>
 
-                                        // Google Support Tip Box
                                         <div class="bg-teal-50/70 border border-teal-100/80 rounded-xl p-3 text-[11px] text-teal-900 flex items-start space-x-2.5">
                                             <i class="fa-solid fa-truck text-teal-600 mt-0.5 shrink-0 text-xs"></i>
                                             <span><strong>"Horarios de recojo:"</strong> " Los camiones recorren Chaupimarca y Yanacancha en dos turnos: de 06:00 a 09:00 y de 18:00 a 21:00 de lunes a sábado."</span>
@@ -391,7 +376,6 @@ pub fn HelpGuideModal(
                                 })
                             }}
 
-                            // Article 5: Portal de Transparencia
                             {move || {
                                 let q = search_query.get().to_lowercase();
                                 let cat = active_category.get();
@@ -433,7 +417,6 @@ pub fn HelpGuideModal(
                                             </div>
                                         </div>
 
-                                        // Google Support Tip Box
                                         <div class="bg-purple-50/70 border border-purple-100/80 rounded-xl p-3 text-[11px] text-purple-900 flex items-start space-x-2.5">
                                             <i class="fa-solid fa-file-pdf text-purple-600 mt-0.5 shrink-0 text-xs"></i>
                                             <span><strong>"Validez administrativa:"</strong> " El botón 'Imprimir Acta Oficial' dentro de cada caso resuelto formatea automáticamente el expediente para archivado físico."</span>
@@ -442,7 +425,6 @@ pub fn HelpGuideModal(
                                 })
                             }}
 
-                            // Article 6: Control de Autoridades
                             {move || {
                                 let q = search_query.get().to_lowercase();
                                 let cat = active_category.get();
@@ -484,7 +466,6 @@ pub fn HelpGuideModal(
                                             </div>
                                         </div>
 
-                                        // Google Support Tip Box
                                         <div class="bg-indigo-50/70 border border-indigo-100/80 rounded-xl p-3 text-[11px] text-indigo-900 flex items-start space-x-2.5">
                                             <i class="fa-solid fa-lock text-indigo-600 mt-0.5 shrink-0 text-xs"></i>
                                             <span><strong>"Control de acceso:"</strong> " Para solicitar credenciales de fiscalizador distrital, diríjase a la Gerencia de Gestión Ambiental de Pasco."</span>
@@ -495,7 +476,6 @@ pub fn HelpGuideModal(
 
                         </div>
 
-                        // Google Material 3 Modal Footer
                         <div class="px-6 py-3.5 bg-white border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
                             <div class="flex items-center space-x-2 text-xs text-slate-500">
                                 <i class="fa-solid fa-headset text-slate-400"></i>

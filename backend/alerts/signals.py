@@ -113,10 +113,6 @@ def on_waste_point_deleted(sender, instance: WastePoint, **kwargs):
     )
 
 
-# ---------------------------------------------------------------------------
-# Rutas de recolección: publicación en vivo al mapa ciudadano
-# ---------------------------------------------------------------------------
-
 def broadcast_route_by_id(route_id: int) -> None:
     route = (
         CollectionRoute.objects.select_related("default_truck")
@@ -127,7 +123,6 @@ def broadcast_route_by_id(route_id: int) -> None:
     if not route:
         return
     if not route.is_active:
-        # Ruta retirada / en borrador: los ciudadanos deben dejar de verla
         _send_group_event({"type": "map.route.deleted", "id": str(route_id)})
         return
     _send_group_event(
@@ -139,11 +134,6 @@ def broadcast_route_by_id(route_id: int) -> None:
 
 
 def _schedule_route_broadcast(route_id: int) -> None:
-    """
-    Agrupa todos los cambios de una ruta (y sus paradas) en un solo evento por transacción.
-    A diferencia de un set simple, si la transacción se revierte el callback desaparece de
-    `connection.run_on_commit` y la ruta vuelve a poder difundirse en la siguiente transacción.
-    """
     pending = getattr(connection, "_eco_ws_route_callbacks", None)
     if pending is None:
         pending = {}

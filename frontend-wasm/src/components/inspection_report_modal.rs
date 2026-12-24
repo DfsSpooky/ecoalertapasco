@@ -73,7 +73,6 @@ pub fn InspectionReportModal(
             view! {
                 <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div class="bg-white rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.3)] border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
-                        // Header Bar (Hidden during print)
                         <div class="print:hidden px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
                             <div class="flex items-center space-x-2.5">
                                 <div class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
@@ -119,9 +118,7 @@ pub fn InspectionReportModal(
                             </div>
                         </div>
 
-                        // Printable Content (The Formal Peruvian Municipal Acta)
                         <div class="flex-1 overflow-y-auto p-6 sm:p-10 bg-white text-slate-900 space-y-6 print:p-0 print:overflow-visible font-sans">
-                            // 1. Municipal Official Header
                             <div class="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">
                                 <div class="flex items-center space-x-3.5">
                                     <div class="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm">
@@ -149,14 +146,12 @@ pub fn InspectionReportModal(
                                 </div>
                             </div>
 
-                            // 2. Title
                             <div class="text-center py-1">
                                 <h2 class="text-sm sm:text-base font-black tracking-wide text-slate-900 uppercase underline decoration-2 underline-offset-4">
                                     "ACTA TÉCNICA DE FISCALIZACIÓN E INTERVENCIÓN AMBIENTAL"
                                 </h2>
                             </div>
 
-                            // Section I: Datos del Incidente y Ciudadano Reportante
                             <div class="space-y-2">
                                 <div class="px-2.5 py-1 bg-slate-100 rounded-md">
                                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">
@@ -195,7 +190,6 @@ pub fn InspectionReportModal(
                                 </div>
                             </div>
 
-                            // Section II: Clasificación Técnica y Evaluación
                             <div class="space-y-2">
                                 <div class="px-2.5 py-1 bg-slate-100 rounded-md">
                                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">
@@ -230,7 +224,6 @@ pub fn InspectionReportModal(
                                 </div>
                             </div>
 
-                            // Section III: Registro Fotográfico de Peritaje (Antes vs Después)
                             <div class="space-y-2">
                                 <div class="px-2.5 py-1 bg-slate-100 rounded-md">
                                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">
@@ -238,7 +231,6 @@ pub fn InspectionReportModal(
                                     </h3>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                                    // Foto A: Inicial
                                     <div class="space-y-1.5">
                                         <span class="text-[11px] font-bold text-red-700 uppercase">
                                             "A) EVIDENCIA INICIAL (DENUNCIA CIUDADANA)"
@@ -260,7 +252,6 @@ pub fn InspectionReportModal(
                                         </div>
                                     </div>
 
-                                    // Foto B: Resolución
                                     <div class="space-y-1.5">
                                         <span class="text-[11px] font-bold text-emerald-700 uppercase">
                                             "B) EVIDENCIA DE RESOLUCIÓN (MUNICIPALIDAD)"
@@ -284,7 +275,6 @@ pub fn InspectionReportModal(
                                 </div>
                             </div>
 
-                            // Section IV: Dictamen y Acciones Conclusivas
                             <div class="space-y-2">
                                 <div class="px-2.5 py-1 bg-slate-100 rounded-md">
                                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">
@@ -303,7 +293,6 @@ pub fn InspectionReportModal(
                                 </div>
                             </div>
 
-                            // Section V: Firmas Autorizadas
                             <div class="pt-6 space-y-8">
                                 <div class="px-2.5 py-1 bg-slate-100 rounded-md">
                                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">

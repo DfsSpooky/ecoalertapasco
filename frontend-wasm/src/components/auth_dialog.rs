@@ -29,16 +29,13 @@ pub fn AuthDialog(
     show_dialog: RwSignal<bool>,
     current_user: RwSignal<Option<AuthUser>>,
 ) -> impl IntoView {
-    // Tabs: "usuarios" | "autoridades"
     let active_tab = create_rw_signal("usuarios".to_string());
 
-    // Form inputs for municipal authorities
     let login_username = create_rw_signal("".to_string());
     let login_password = create_rw_signal("".to_string());
 
-    // Fallback ciudadano con correo/usuario y registro Turnstile
     let show_email_fallback = create_rw_signal(false);
-    let email_auth_mode = create_rw_signal("login".to_string()); // "login" | "register"
+    let email_auth_mode = create_rw_signal("login".to_string());
     let citizen_identifier = create_rw_signal("".to_string());
     let citizen_password = create_rw_signal("".to_string());
     let reg_username = create_rw_signal("".to_string());
@@ -51,10 +48,8 @@ pub fn AuthDialog(
     let info_message = create_rw_signal(None::<String>);
     let in_app_browser = create_rw_signal(false);
 
-    // Google Auth State
     let google_config = create_rw_signal(None::<GoogleAuthConfig>);
 
-    // Detected / Remembered Google Account
     let remembered_user = create_rw_signal(load_remembered_google_user());
     let switch_to_other_account = create_rw_signal(false);
 
@@ -86,7 +81,6 @@ pub fn AuthDialog(
         }
     };
 
-    // Fetch Google configuration when dialog is opened & sync modal flag
     create_effect(move |_| {
         let is_open = show_dialog.get();
         let _ = js_sys::eval(&format!("window.isAuthModalOpen = {};", is_open));
@@ -101,7 +95,6 @@ pub fn AuthDialog(
                 show_email_fallback.set(true);
             }
 
-            // Fetch Google configuration once if not cached
             if google_config.get_untracked().is_none() {
                 spawn_local(async move {
                     let req = gloo_net::http::Request::get(&google_auth_config_url()).send().await;
@@ -155,7 +148,6 @@ pub fn AuthDialog(
         }
     };
 
-    // Handle Google Login & Registration Execution
     let perform_google_login = {
         move |credential: String| {
             is_submitting.set(true);
@@ -208,7 +200,6 @@ pub fn AuthDialog(
         }
     };
 
-    // Shared Login handler (both Authority tab and Citizen email/password fallback)
     let execute_password_login = move |identifier: String, password: String, clear_on_ok: bool| {
         if identifier.trim().is_empty() || password.trim().is_empty() {
             error_message.set(Some("Por favor ingresa tu usuario/correo y contraseña.".to_string()));
@@ -409,7 +400,6 @@ pub fn AuthDialog(
                     }
                 }
 
-                // Token expirado o revocado: limpiar token muerto y mostrar botón oficial de Google
                 user.token = String::new();
                 save_remembered_google_user(&user);
                 remembered_user.set(Some(user));
@@ -445,7 +435,6 @@ pub fn AuthDialog(
             view! {
                 <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150">
                     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-200/90 shadow-[0_24px_64px_rgba(0,0,0,0.22)] overflow-hidden max-h-[92vh] flex flex-col">
-                        // Hidden buttons for GIS & Turnstile dispatch callbacks
                         {
                             let google_dispatch = google_login_fn.clone();
                             view! {
@@ -479,10 +468,8 @@ pub fn AuthDialog(
                             }
                         ></button>
 
-                        // Mobile Drag Pill
                         <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto my-2 sm:hidden shrink-0"></div>
 
-                        // Dialog Header
                         <div class="px-6 pt-5 pb-4 border-b border-slate-100 flex items-start justify-between">
                             <div class="flex items-center space-x-3">
                                 <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center justify-center font-bold text-lg shadow-xs">
@@ -507,9 +494,7 @@ pub fn AuthDialog(
                             </button>
                         </div>
 
-                        // Modal Scrollable Content
                         <div class="p-6 overflow-y-auto space-y-4">
-                            // Info banner
                             {move || info_message.get().map(|msg| view! {
                                 <div class="p-3 bg-sky-50 rounded-xl border border-sky-200 flex items-start space-x-2.5 animate-in fade-in">
                                     <i class="fa-solid fa-circle-info text-sky-600 mt-0.5 text-xs shrink-0"></i>
@@ -517,7 +502,6 @@ pub fn AuthDialog(
                                 </div>
                             })}
 
-                            // Error banner
                             {move || error_message.get().map(|msg| view! {
                                 <div class="p-3 bg-red-50 rounded-xl border border-red-200 flex items-start space-x-2.5 animate-in fade-in">
                                     <svg class="w-4 h-4 text-red-600 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -529,7 +513,6 @@ pub fn AuthDialog(
                                 </div>
                             })}
 
-                            // ==================== TABS: USUARIOS / AUTORIDADES ====================
                             <div class="bg-slate-100 p-1 rounded-xl flex space-x-1 border border-slate-200/70">
                                 <button
                                     type="button"
@@ -566,7 +549,6 @@ pub fn AuthDialog(
                                 </button>
                             </div>
 
-                            // ==================== PANEL 1: CIUDADANOS (GOOGLE + FALLBACK) ====================
                             <div class=move || if is_usuarios() { "space-y-4 pt-1 animate-in fade-in duration-150" } else { "hidden" }>
                                 {move || in_app_browser.get().then(|| view! {
                                     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed space-y-1">
@@ -721,7 +703,6 @@ pub fn AuthDialog(
                                     }
                                 }}
 
-                                // Alternativa con Correo y Contraseña (Login + Registro con Turnstile)
                                 <div class="border-t border-slate-100 pt-2">
                                     <button
                                         type="button"
@@ -854,7 +835,6 @@ pub fn AuthDialog(
                                 </div>
                             </div>
 
-                            // ==================== PANEL 2: AUTORIDADES ====================
                             <div class=move || if !is_usuarios() { "space-y-3.5 pt-1 animate-in fade-in duration-150" } else { "hidden" }>
                                 <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start space-x-2">
                                     <svg class="w-4 h-4 text-slate-500 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -938,7 +918,6 @@ pub fn AuthDialog(
                             </div>
                         </div>
 
-                        // Footer
                         <div class="px-6 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
                             <span>"EcoAlerta · Cerro de Pasco"</span>
                             <span class="font-medium text-emerald-700 flex items-center space-x-1">

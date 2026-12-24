@@ -23,19 +23,19 @@ class Alert(models.Model):
     ENVIRONMENTAL_CATEGORIES = {'mineria', 'basura', 'agua', 'aire'}
     CITIZEN_CATEGORIES = {'seguridad', 'convivencia', 'riesgo_urbano'}
     CITIZEN_TTL_HOURS = 6
-    
+
     SEVERITY_CHOICES = [
         ('critico', 'Crítico'),
         ('medio', 'Medio'),
         ('bajo', 'Bajo'),
     ]
-    
+
     DISTRICT_CHOICES = [
         ('yanacancha', 'Yanacancha'),
         ('chaupimarca', 'Chaupimarca'),
         ('simonBolivar', 'Simón Bolívar'),
     ]
-    
+
     STATUS_CHOICES = [
         ('pending', 'Pendiente'),
         ('verified', 'Verificada'),
@@ -50,10 +50,10 @@ class Alert(models.Model):
     severity = models.CharField(max_length=20, choices=SEVERITY_CHOICES)
     district = models.CharField(max_length=30, choices=DISTRICT_CHOICES)
     address = models.CharField(max_length=300)
-    
+
     latitude = models.FloatField()
     longitude = models.FloatField()
-    
+
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     image_url = models.URLField(max_length=500, blank=True, null=True, verbose_name="Primera Foto de Evidencia")
     image_url_2 = models.URLField(max_length=500, blank=True, null=True, verbose_name="Segunda Foto de Evidencia")
@@ -69,8 +69,7 @@ class Alert(models.Model):
     is_anonymous_public = models.BooleanField(default=False, verbose_name="Ocultar denunciante al público")
     hide_media_public = models.BooleanField(default=False, verbose_name="Evidencia privada (solo Serenazgo)")
     expires_at = models.DateTimeField(blank=True, null=True, db_index=True, verbose_name="Expira del mapa público")
-    
-    # Usuario que reportó la alerta (requerido para dar trazabilidad al ciudadano)
+
     reported_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -78,8 +77,7 @@ class Alert(models.Model):
         blank=True,
         related_name='reported_alerts'
     )
-    
-    # Validación y apoyo comunitario (+1 ciudadano)
+
     confirmed_by = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,
@@ -87,10 +85,9 @@ class Alert(models.Model):
     )
     confirmations_count = models.PositiveIntegerField(default=0)
 
-    # Campos de moderación y resolución
     resolution_comment = models.TextField(blank=True, null=True)
     resolution_image_url = models.URLField(max_length=500, blank=True, null=True)
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(blank=True, null=True)
     history_log = models.TextField(blank=True, null=True)
@@ -102,7 +99,6 @@ class Alert(models.Model):
             self.domain = 'ambiental'
 
         if self.domain == 'ciudadana':
-            # En Seguridad Ciudadana: anonimato público, foto privada y vigencia efímera máx. 6 horas
             self.is_anonymous_public = True
             self.hide_media_public = True
             base_time = self.created_at or timezone.now()
@@ -159,7 +155,6 @@ class WastePoint(models.Model):
 
 
 class SystemConfig(models.Model):
-    """Almacena configuraciones del sistema como la API Key de Gemini."""
     key = models.CharField(max_length=100, unique=True, verbose_name="Parámetro de Configuración")
     value = models.TextField(blank=True, default='', verbose_name="Valor / Clave de API")
     description = models.CharField(max_length=255, blank=True, default='', verbose_name="Descripción")
@@ -198,31 +193,23 @@ class SystemConfig(models.Model):
         return obj
 
 
-
-# ---------------------------------------------------------------------------
-# Flota de recolección municipal: camiones, rutas, turnos y posiciones GPS
-# ---------------------------------------------------------------------------
-
 COLLECTOR_GROUP_NAME = 'recolectores'
 SERENAZGO_GROUP_NAME = 'serenazgo'
 
 
 def is_collector(user) -> bool:
-    """True si el usuario pertenece al grupo de conductores recolectores."""
     if not user or not user.is_authenticated:
         return False
     return user.groups.filter(name=COLLECTOR_GROUP_NAME).exists()
 
 
 def is_serenazgo(user) -> bool:
-    """True si el usuario pertenece al grupo de Serenazgo / Seguridad Ciudadana."""
     if not user or not user.is_authenticated:
         return False
     return user.groups.filter(name=SERENAZGO_GROUP_NAME).exists()
 
 
 def can_manage_domain(user, domain: str) -> bool:
-    """Determina si un usuario tiene permisos de gestión sobre un dominio de alerta."""
     if not user or not user.is_authenticated:
         return False
     if user.is_superuser:
@@ -233,7 +220,6 @@ def can_manage_domain(user, domain: str) -> bool:
 
 
 def can_view_private_evidence(user, alert: 'Alert') -> bool:
-    """Solo Serenazgo, superadmin o el propio denunciante pueden ver evidencia privada ciudadana."""
     if not user or not user.is_authenticated:
         return False
     if user.is_superuser or is_serenazgo(user):
@@ -242,7 +228,6 @@ def can_view_private_evidence(user, alert: 'Alert') -> bool:
 
 
 class Truck(models.Model):
-    """Camión compactador / recolector de la flota municipal."""
 
     code = models.CharField(
         max_length=20, unique=True, verbose_name="Código Público",
@@ -274,7 +259,6 @@ class Truck(models.Model):
 
 
 class CollectionRoute(models.Model):
-    """Ruta planificada de recolección, trazada sobre el mapa por la autoridad."""
 
     name = models.CharField(max_length=150, verbose_name="Nombre de la Ruta")
     description = models.TextField(blank=True, default='', verbose_name="Descripción")
@@ -289,9 +273,7 @@ class CollectionRoute(models.Model):
         max_length=200, blank=True, default='', verbose_name="Días y Horario",
         help_text="Ej. Lunes, Miércoles y Viernes 06:00 - 09:00",
     )
-    # Trazo de la ruta como lista ordenada de pares [lat, lng] (sin depender de PostGIS)
     path = models.JSONField(default=list, verbose_name="Trazo de la Ruta [[lat, lng], ...]")
-    # Puntos de control que dibuja la autoridad en el editor; `path` se recalcula a partir de ellos
     waypoints = models.JSONField(default=list, blank=True, verbose_name="Puntos de Control del Editor")
     snap_to_roads = models.BooleanField(
         default=False, verbose_name="Ajustada a Calles",
@@ -315,7 +297,6 @@ class CollectionRoute(models.Model):
 
 
 class RouteStop(models.Model):
-    """Parada ordenada dentro de una ruta (opcionalmente enlazada a un punto de acopio)."""
 
     route = models.ForeignKey(CollectionRoute, on_delete=models.CASCADE, related_name='stops')
     order = models.PositiveIntegerField(default=0, verbose_name="Orden")
@@ -341,7 +322,6 @@ class RouteStop(models.Model):
 
 
 class RouteRun(models.Model):
-    """Turno de recolección: un camión recorriendo una ruta con su conductor."""
 
     STATUS_CHOICES = [
         ('active', 'En Recorrido'),
@@ -359,7 +339,6 @@ class RouteRun(models.Model):
     started_at = models.DateTimeField(auto_now_add=True, verbose_name="Inicio")
     ended_at = models.DateTimeField(null=True, blank=True, verbose_name="Fin")
 
-    # Última posición conocida (cache desnormalizada para el snapshot del mapa)
     last_latitude = models.FloatField(null=True, blank=True)
     last_longitude = models.FloatField(null=True, blank=True)
     last_heading = models.FloatField(null=True, blank=True)
@@ -371,7 +350,6 @@ class RouteRun(models.Model):
         verbose_name_plural = "Turnos de Recolección"
         ordering = ['-started_at']
         constraints = [
-            # Un camión no puede tener dos turnos abiertos a la vez
             models.UniqueConstraint(
                 fields=['truck'],
                 condition=models.Q(status__in=['active', 'paused']),
@@ -384,7 +362,6 @@ class RouteRun(models.Model):
 
 
 class TruckPosition(models.Model):
-    """Muestra histórica de GPS de un turno (para auditoría y reproducción del recorrido)."""
 
     run = models.ForeignKey(RouteRun, on_delete=models.CASCADE, related_name='positions')
     latitude = models.FloatField()
@@ -406,7 +383,6 @@ class TruckPosition(models.Model):
 
 
 class PushSubscription(models.Model):
-    """Suscripción Web Push (VAPID) de un dispositivo autorizado (Serenazgo / Inspector)."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
