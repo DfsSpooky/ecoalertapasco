@@ -11,7 +11,7 @@ pub fn TransparencyPortal(
     let selected_category = create_rw_signal(None::<EcoCategory>);
     let selected_district = create_rw_signal(None::<EcoDistrict>);
     let search_query = create_rw_signal("".to_string());
-    let lightbox_image = create_rw_signal(None::<(String, String)>); // (url, title)
+    let lightbox_image = create_rw_signal(None::<(String, String)>);
 
     let solved_alerts = create_memo(move |_| {
         alerts
@@ -86,7 +86,6 @@ pub fn TransparencyPortal(
         {move || show_transparency_portal.get().then(|| {
             view! {
                 <div class="fixed inset-0 z-40 bg-slate-50 flex flex-col overflow-y-auto animate-in fade-in duration-200 select-none">
-                    // 1. Google-Style Top Sticky Navigation Bar
                     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex items-center justify-between gap-4 shadow-2xs">
                         <div class="flex items-center space-x-3 min-w-0">
                             <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
@@ -110,7 +109,6 @@ pub fn TransparencyPortal(
                         </div>
 
                         <div class="flex items-center space-x-2 shrink-0">
-                            // Google Sheets / CSV Export Pill
                             <button
                                 class="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-full shadow-2xs transition flex items-center space-x-1.5 hover:border-slate-300"
                                 title="Descargar registro de alertas resueltas en formato CSV"
@@ -124,7 +122,6 @@ pub fn TransparencyPortal(
                                 <span class="hidden sm:inline">"Exportar CSV"</span>
                             </button>
 
-                            // Google Maps Style Return Button
                             <button
                                 class="px-4 py-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-full shadow-2xs transition flex items-center space-x-1.5"
                                 on:click=move |_| show_transparency_portal.set(false)
@@ -139,9 +136,7 @@ pub fn TransparencyPortal(
                         </div>
                     </header>
 
-                    // 2. Main Scrollable Container
                     <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-                        // Hero Banner (Google Environmental Insights aesthetic)
                         <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-50 via-teal-50/60 to-sky-50 border border-emerald-100/90 p-6 sm:p-8 text-slate-800 shadow-2xs">
                             <div class="relative z-10 max-w-2xl space-y-2.5">
                                 <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white text-emerald-800 border border-emerald-200/80 shadow-2xs">
@@ -162,9 +157,7 @@ pub fn TransparencyPortal(
                             </div>
                         </div>
 
-                        // 3. Metrics Overview Cards (Google Material 3 Elevated Cards)
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                            // Metric 1: Casos Resueltos
                             <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center space-x-3.5 hover:shadow-xs transition">
                                 <div class="w-11 h-11 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -183,7 +176,6 @@ pub fn TransparencyPortal(
                                 </div>
                             </div>
 
-                            // Metric 2: Tiempo de Respuesta
                             <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center space-x-3.5 hover:shadow-xs transition">
                                 <div class="w-11 h-11 rounded-full bg-sky-50 text-sky-700 border border-sky-100 flex items-center justify-center shrink-0">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -202,7 +194,6 @@ pub fn TransparencyPortal(
                                 </div>
                             </div>
 
-                            // Metric 3: Mayor Foco de Atención
                             <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center space-x-3.5 hover:shadow-xs transition">
                                 <div class="w-11 h-11 rounded-full bg-amber-50 text-amber-700 border border-amber-100 flex items-center justify-center shrink-0">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -222,10 +213,8 @@ pub fn TransparencyPortal(
                             </div>
                         </div>
 
-                        // 4. Google Search & Filter Bar (Material 3 style)
                         <div class="p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
                             <div class="flex flex-col sm:flex-row gap-2.5 items-center justify-between">
-                                // Search Input
                                 <div class="relative w-full sm:w-80">
                                     <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <circle cx="11" cy="11" r="8"></circle>
@@ -251,7 +240,6 @@ pub fn TransparencyPortal(
                                     })}
                                 </div>
 
-                                // Category Filter Chips (Google M3)
                                 <div class="flex items-center space-x-1.5 overflow-x-auto w-full sm:w-auto text-xs pb-1 sm:pb-0 no-scrollbar">
                                     <button
                                         class=move || {
@@ -285,7 +273,6 @@ pub fn TransparencyPortal(
                                 </div>
                             </div>
 
-                            // District Filter Chips
                             <div class="flex items-center space-x-1.5 overflow-x-auto text-xs pt-2 border-t border-slate-100 no-scrollbar">
                                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">
                                     "Distrito:"
@@ -322,7 +309,6 @@ pub fn TransparencyPortal(
                             </div>
                         </div>
 
-                        // 5. Gallery List of Solved Cases
                         <div class="flex items-center justify-between pt-1">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900">
@@ -371,7 +357,6 @@ pub fn TransparencyPortal(
 
                                             view! {
                                                 <div class="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs hover:shadow-sm transition-all space-y-4">
-                                                    // Header Row: Category, Resuelto Badge, Municipality
                                                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                                         <div class="flex items-center space-x-2">
                                                             <span class=format!("px-2.5 py-0.5 rounded-full text-xs font-semibold border {}", alert.category.color_class())>
@@ -392,7 +377,6 @@ pub fn TransparencyPortal(
                                                         </span>
                                                     </div>
 
-                                                    // Title, Description & Address
                                                     <div>
                                                         <h4 class="text-base font-bold text-slate-900 leading-snug">
                                                             {alert_title}
@@ -409,9 +393,7 @@ pub fn TransparencyPortal(
                                                         </div>
                                                     </div>
 
-                                                    // Side-by-Side "Antes vs Después" Photo Viewer
                                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-                                                        // ANTES (Denuncia Ciudadana)
                                                         <div class="space-y-1.5">
                                                             <div class="flex items-center justify-between text-xs font-bold text-slate-600">
                                                                 <span>"ANTES: Denuncia Inicial"</span>
@@ -447,7 +429,6 @@ pub fn TransparencyPortal(
                                                             </div>
                                                         </div>
 
-                                                        // DESPUÉS (Remediación de la Municipalidad)
                                                         <div class="space-y-1.5">
                                                             <div class="flex items-center justify-between text-xs font-bold text-emerald-800">
                                                                 <span>"DESPUÉS: Remediación Verificada"</span>
@@ -488,7 +469,6 @@ pub fn TransparencyPortal(
                                                         </div>
                                                     </div>
 
-                                                    // Municipal Resolution Comment (Google Callout Card)
                                                     {alert.resolution_comment.clone().map(|comm| view! {
                                                         <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-start space-x-2.5 text-xs">
                                                             <div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 font-bold">
@@ -505,7 +485,6 @@ pub fn TransparencyPortal(
                                                         </div>
                                                     })}
 
-                                                    // Official Acta Document Action
                                                     <div class="pt-1 flex items-center justify-end">
                                                         <button
                                                             class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center space-x-2 transition shadow-xs cursor-pointer"
@@ -528,7 +507,6 @@ pub fn TransparencyPortal(
                         }}
                     </main>
 
-                    // Full-screen Image Lightbox Modal
                     {move || lightbox_image.get().map(|(url, title)| {
                         view! {
                             <div

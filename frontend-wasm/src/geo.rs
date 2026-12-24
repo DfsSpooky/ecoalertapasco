@@ -3,7 +3,7 @@ use wasm_bindgen_futures::JsFuture;
 use crate::models::{EcoAlert, EcoCategory, EcoDistrict};
 
 pub fn haversine_distance_meters(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
-    let r = 6371000.0; // Earth radius in meters
+    let r = 6371000.0;
     let d_lat = (lat2 - lat1).to_radians();
     let d_lon = (lon2 - lon1).to_radians();
     let a = (d_lat / 2.0).sin().powi(2)
@@ -20,7 +20,6 @@ pub struct Landmark {
 }
 
 pub const LANDMARKS: &[Landmark] = &[
-    // Yanacancha
     Landmark { name: "Avenida Los Próceres (Frente al Hospital Regional), Yanacancha", lat: -10.6480, lng: -76.2490, district: EcoDistrict::Yanacancha },
     Landmark { name: "Avenida Los Próceres (Cerca al Terminal Terrestre), Yanacancha", lat: -10.6550, lng: -76.2410, district: EcoDistrict::Yanacancha },
     Landmark { name: "Avenida Daniel Alcides Carrión (Bulevar de Yanacancha), Yanacancha", lat: -10.6520, lng: -76.2420, district: EcoDistrict::Yanacancha },
@@ -38,7 +37,6 @@ pub const LANDMARKS: &[Landmark] = &[
     Landmark { name: "Avenida El Minero (Entrada a la UNDAC), Yanacancha", lat: -10.6715, lng: -76.2510, district: EcoDistrict::Yanacancha },
     Landmark { name: "Avenida Los Incas (Corte Superior de Justicia), Yanacancha", lat: -10.6670, lng: -76.2460, district: EcoDistrict::Yanacancha },
 
-    // Chaupimarca
     Landmark { name: "Jirón Daniel Alcides Carrión 112 (Plaza Daniel Alcides Carrión), Chaupimarca", lat: -10.6781, lng: -76.2545, district: EcoDistrict::Chaupimarca },
     Landmark { name: "Avenida Bolognesi 302 (Frente a Municipalidad), Chaupimarca", lat: -10.6790, lng: -76.2550, district: EcoDistrict::Chaupimarca },
     Landmark { name: "Jirón Alfonso Ugarte (Ribera Este de Laguna Patarcocha), Chaupimarca", lat: -10.6655, lng: -76.2525, district: EcoDistrict::Chaupimarca },
@@ -50,7 +48,6 @@ pub const LANDMARKS: &[Landmark] = &[
     Landmark { name: "Asentamiento Humano Uliachin Sector Alto, Chaupimarca", lat: -10.6860, lng: -76.2620, district: EcoDistrict::Chaupimarca },
     Landmark { name: "Jirón Junín (Cerca a San Cristóbal), Chaupimarca", lat: -10.6770, lng: -76.2570, district: EcoDistrict::Chaupimarca },
 
-    // Simón Bolívar
     Landmark { name: "Presa de Relaves Quiulacocha, Simón Bolívar", lat: -10.7022, lng: -76.2871, district: EcoDistrict::SimonBolivar },
     Landmark { name: "Presa de Relaves Quiulacocha Sector Sur, Simón Bolívar", lat: -10.7040, lng: -76.2900, district: EcoDistrict::SimonBolivar },
     Landmark { name: "Sector Ocroyoc, Presa de Relaves, Simón Bolívar", lat: -10.6935, lng: -76.2990, district: EcoDistrict::SimonBolivar },

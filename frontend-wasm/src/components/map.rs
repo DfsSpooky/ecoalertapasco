@@ -81,7 +81,6 @@ pub fn MapView(
         }
     });
 
-    // Camiones recolectores en recorrido (posición GPS en vivo vía WebSocket; ocultos en mapa de seguridad)
     create_effect(move |_| {
         let runs = if active_domain.get() == AlertDomain::Ambiental {
             truck_runs.get()
@@ -93,7 +92,6 @@ pub fn MapView(
         }
     });
 
-    // Refrescar cada 15 s el estado "hace N s / sin señal" de los camiones aunque no lleguen posiciones
     {
         let tick = Closure::<dyn FnMut()>::new(move || {
             if active_domain.get_untracked() != AlertDomain::Ambiental {
@@ -113,7 +111,6 @@ pub fn MapView(
         tick.forget();
     }
 
-    // Rutas de recolección publicadas por la autoridad (en vivo vía WebSocket; ocultas en mapa de seguridad)
     create_effect(move |_| {
         let routes = collection_routes.get();
         let visible = show_waste_layer.get() && active_domain.get() == AlertDomain::Ambiental;
@@ -141,7 +138,6 @@ pub fn MapView(
         }
     });
 
-    // Mantener Leaflet sincronizado ante colapso/expansión del sidebar en desktop
     create_effect(move |_| {
         let _ = is_sidebar_collapsed.get();
         let _ = js_sys::eval(r#"
@@ -156,7 +152,6 @@ pub fn MapView(
         "#);
     });
 
-    // Notificar modo reporte a Leaflet para permitir clics directos sobre el mapa
     create_effect(move |_| {
         let is_rep = is_report_mode.get();
         let _ = js_sys::eval(&format!(r#"
@@ -186,10 +181,8 @@ pub fn MapView(
 
     view! {
         <main class="flex-1 h-full relative overflow-hidden bg-slate-100">
-            // Full bleed map container
             <div id="map-container" class="w-full h-full z-0"></div>
 
-            // Mobile Top Bar: Menú + Switch etiquetado de Mapa Apartado (siempre visible sin recortes)
             <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 md:hidden">
                 <button
                     class="bg-white/95 backdrop-blur-md p-2.5 rounded-xl shadow-[0_2px_8px_rgba(60,64,67,0.15)] border border-slate-200/90 text-slate-800 hover:text-emerald-700 active:scale-95 transition flex items-center justify-center shrink-0 cursor-pointer"
@@ -230,7 +223,6 @@ pub fn MapView(
                 </div>
             </div>
 
-            // Floating Map Tools Island (Fila 2 en móvil, Fila 1 con scroll seguro en desktop para no taparse detrás del sidebar)
             <div class=move || {
                 if is_sidebar_collapsed.get() {
                     "absolute top-14 left-2.5 right-2.5 md:top-3 md:left-[410px] md:right-3.5 z-10 flex items-center justify-start md:justify-end gap-1.5 overflow-x-auto no-scrollbar py-0.5 scroll-smooth touch-pan-x"
@@ -249,7 +241,6 @@ pub fn MapView(
                     </span>
                 })}
 
-                // Toggle Waste & Trucks Layer Button (Solo en Mapa Ambiental)
                 {move || (active_domain.get() == AlertDomain::Ambiental).then(|| view! {
                     <button
                         class=move || {
@@ -272,7 +263,6 @@ pub fn MapView(
                     </button>
                 })}
 
-                // Toggle Heatmap Button
                 <button
                     class=move || {
                         if show_heatmap.get() {
@@ -288,7 +278,6 @@ pub fn MapView(
                     <span>"Calor"</span>
                 </button>
 
-                // Toggle Optimized Collection Route (Solo en Mapa Ambiental)
                 {move || (active_domain.get() == AlertDomain::Ambiental).then(|| view! {
                     <button
                         class=move || {
@@ -306,7 +295,6 @@ pub fn MapView(
                     </button>
                 })}
 
-                // Nearest Waste Points List Button (Solo en Mapa Ambiental)
                 {move || (active_domain.get() == AlertDomain::Ambiental).then(|| view! {
                     <button
                         class="shrink-0 whitespace-nowrap bg-white/95 hover:bg-white text-slate-700 hover:text-slate-900 shadow-[0_2px_8px_rgba(60,64,67,0.12)] border border-slate-200/90 px-3 py-1.5 rounded-full text-xs font-medium flex items-center space-x-1.5 transition cursor-pointer"
@@ -325,7 +313,6 @@ pub fn MapView(
                     </button>
                 })}
 
-                // Transparency Portal Quick Button (Solo en Mapa Ambiental)
                 {move || (active_domain.get() == AlertDomain::Ambiental).then(|| view! {
                     <button
                         class="shrink-0 whitespace-nowrap bg-white/95 hover:bg-white text-emerald-800 hover:text-emerald-900 shadow-[0_2px_8px_rgba(60,64,67,0.12)] border border-emerald-200/80 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
@@ -337,7 +324,6 @@ pub fn MapView(
                     </button>
                 })}
 
-                // Modo Recolector (solo conductores de camión)
                 {move || {
                     let is_collector = current_user.get().map(|u| u.is_collector).unwrap_or(false);
                     is_collector.then(|| view! {
@@ -352,7 +338,6 @@ pub fn MapView(
                     })
                 }}
 
-                // Authority Dashboard Quick Button (Restricted exclusively to authorized staff)
                 {move || {
                     let is_authority = current_user.get().map(|u| u.is_authority()).unwrap_or(false);
                     is_authority.then(|| view! {
@@ -366,7 +351,6 @@ pub fn MapView(
                         </button>
                     })
                 }}
-                // Google Help Center Quick Button
                 <button
                     class="shrink-0 whitespace-nowrap bg-white/95 hover:bg-white text-slate-700 hover:text-blue-600 shadow-[0_1px_3px_rgba(60,64,67,0.15)] border border-slate-200/90 px-3 py-1.5 rounded-full text-xs font-medium flex items-center space-x-1.5 transition cursor-pointer group"
                     title="Centro de Ayuda · Guía Ciudadana y SLA"
@@ -376,7 +360,6 @@ pub fn MapView(
                     <span class="font-medium text-slate-800 group-hover:text-blue-600">"Ayuda"</span>
                 </button>
 
-                // GPS Center Button
                 <button
                     class="shrink-0 whitespace-nowrap bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-full shadow-[0_2px_8px_rgba(60,64,67,0.12)] border border-slate-200/90 text-slate-700 hover:text-slate-900 transition flex items-center space-x-1.5 hover:scale-105 cursor-pointer text-xs font-medium"
                     title="Centrar en mi ubicación GPS"
@@ -398,7 +381,6 @@ pub fn MapView(
                     <span>"GPS"</span>
                 </button>
 
-                // Map Style Segmented Control (Google Maps style)
                 <div class="shrink-0 whitespace-nowrap bg-white/95 backdrop-blur-md rounded-full shadow-[0_2px_8px_rgba(60,64,67,0.12)] border border-slate-200/90 p-0.5 flex space-x-0.5">
                     <button
                         class=move || {
@@ -439,12 +421,10 @@ pub fn MapView(
                 </div>
             </div>
 
-            // Report Mode Center Target (Flat Apple Maps Purple Drop Pin - Distinct from Red Critical Alerts)
             {move || is_report_mode.get().then(|| {
                 let (lat, lng) = report_center.get();
                 view! {
                     <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
-                        // Top Floating Helper Banner (Flat Apple iOS Status Pill)
                         <div class="pointer-events-auto absolute top-3 sm:top-4 left-1/2 transform -translate-x-1/2 z-30 bg-slate-900/90 backdrop-blur-xl text-white py-1.5 px-3.5 rounded-full shadow-md border border-white/10 flex items-center justify-between space-x-3 text-xs font-medium animate-in fade-in duration-150 w-11/12 max-w-sm">
                             <div class="flex items-center space-x-2 truncate">
                                 <i class="fa-solid fa-map-pin text-purple-400 text-xs shrink-0"></i>
@@ -461,22 +441,17 @@ pub fn MapView(
                             </button>
                         </div>
 
-                        // Center Pin Target (Flat Apple Maps Purple Drop Pin)
                         <div class="relative flex flex-col items-center transform -translate-y-1/2 select-none pointer-events-none">
-                            // Pin Head
                             <div class="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-[0_6px_16px_rgba(147,51,234,0.35)] border-2 border-white">
                                 <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
                                     <circle cx="12" cy="10" r="3"/>
                                 </svg>
                             </div>
-                            // Stem
                             <div class="w-1 h-3 bg-purple-600"></div>
-                            // Subtle contact shadow
                             <div class="w-3.5 h-1.5 rounded-full bg-black/25 blur-[1px]"></div>
                         </div>
 
-                        // Floating Confirmation Card (Flat Apple Design System)
                         <div class="pointer-events-auto absolute bottom-20 sm:bottom-6 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur-2xl p-3.5 sm:p-4 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.08)] border border-slate-200/90 flex items-center space-x-3 max-w-md w-11/12 transition z-20">
                             <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-location-dot text-base"></i>
@@ -511,7 +486,6 @@ pub fn MapView(
                 }
             })}
 
-            // Google Maps Style Horizontal Alerts Carousel (Bottom Deck)
             <AlertsCarousel
                 filtered_alerts=filtered_alerts
                 selected_alert_id=selected_alert_id

@@ -22,10 +22,6 @@ _VAPID_LOCK = threading.Lock()
 
 
 def get_or_create_vapid_keys() -> tuple[str, str]:
-    """
-    Obtiene el par de llaves VAPID (privada, pública) desde SystemConfig o variables de entorno.
-    Si aún no existen, las genera automáticamente (ECDSA P-256) y las persiste en SystemConfig.
-    """
     priv = SystemConfig.get_value("vapid_private_key", os.environ.get("VAPID_PRIVATE_KEY", "")).strip()
     pub = SystemConfig.get_value("vapid_public_key", os.environ.get("VAPID_PUBLIC_KEY", "")).strip()
     if priv and pub:
@@ -97,7 +93,6 @@ def get_telegram_settings() -> dict:
 
 
 def build_alert_push_payload(alert: Alert) -> dict:
-    """Construye el payload Web Push sin exponer identidad ni evidencia privada."""
     is_ciudadana = alert.domain == "ciudadana"
     prefix = "🚨 Serenazgo Pasco" if is_ciudadana else "🌿 Alerta Crítica"
     sev_label = alert.get_severity_display()
@@ -148,7 +143,6 @@ def send_webpush_to_subscription(
     priv_key: str,
     claim_sub: str,
 ) -> bool:
-    """Envía una notificación Web Push a una suscripción individual."""
     subscription_info = {
         "endpoint": sub.endpoint,
         "keys": {
@@ -181,7 +175,6 @@ def send_webpush_to_subscription(
 
 
 def send_push_for_alert(alert_id: int) -> int:
-    """Envía Web Push a todos los dispositivos autorizados (Serenazgo / Staff) para una denuncia."""
     alert = Alert.objects.filter(pk=alert_id).first()
     if not alert:
         return 0
@@ -319,7 +312,6 @@ def send_telegram_test_message(bot_token: str, chat_id: str) -> tuple[bool, str]
 
 
 def notify_authorities_on_new_alert(alert_id: int) -> None:
-    """Despacha notificaciones Web Push y Telegram para una nueva denuncia."""
     try:
         send_push_for_alert(alert_id)
     except Exception as exc:
@@ -332,10 +324,7 @@ def notify_authorities_on_new_alert(alert_id: int) -> None:
 
 
 def schedule_new_alert_notifications(alert_id: int) -> None:
-    """Programa el despacho de notificaciones en segundo plano fuera de la transacción."""
     if "test" in sys.argv:
-        # Durante pruebas automatizadas evitamos hilos sueltos contra red externa;
-        # los tests de notificaciones invocan explícitamente los helpers con mocks.
         return
 
     def _worker():

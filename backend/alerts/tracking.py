@@ -1,9 +1,3 @@
-"""
-Seguimiento en vivo de camiones recolectores (Fase 2).
-
-Ingesta de posiciones GPS enviadas por el teléfono del conductor, filtrado de lecturas
-erróneas, muestreo del historial y difusión en tiempo real al mapa ciudadano.
-"""
 import logging
 import math
 from datetime import datetime, timedelta, timezone as dt_timezone
@@ -18,20 +12,13 @@ from .models import RouteRun, TruckPosition
 
 logger = logging.getLogger(__name__)
 
-# Lecturas con precisión peor que esto (metros) se descartan: suelen ser triangulación por antenas
 MAX_ACCURACY_M = 60.0
-# Velocidad máxima plausible para un compactador en ciudad (salto de GPS si se supera)
 MAX_SPEED_KMH = 110.0
-# Intervalo mínimo entre posiciones aceptadas (segundos)
 MIN_INTERVAL_S = 2.0
-# Historial en BD: una muestra cada N segundos o cada N metros recorridos
 PERSIST_INTERVAL_S = 15.0
 PERSIST_MIN_DISTANCE_M = 40.0
-# Lote máximo por envío (buffer offline del teléfono)
 MAX_BATCH = 200
-# Tolerancia de reloj del teléfono hacia el futuro
 MAX_FUTURE_SKEW_S = 120.0
-# Turnos abiertos sin señal más allá de esto no se muestran a la ciudadanía
 OPEN_RUN_MAX_AGE = timedelta(hours=16)
 
 
@@ -44,7 +31,6 @@ def haversine_m(lat1, lon1, lat2, lon2) -> float:
 
 
 def _parse_ts(raw):
-    """Acepta epoch en milisegundos (Date.now() del navegador) o ISO-8601."""
     if isinstance(raw, (int, float)) and not isinstance(raw, bool):
         return datetime.fromtimestamp(float(raw) / 1000.0, tz=dt_timezone.utc)
     if isinstance(raw, str) and raw.strip():
@@ -69,7 +55,6 @@ def _opt_float(value):
 
 
 def _normalize_point(raw):
-    """Convierte un punto crudo del cliente en dict validado, o None si es inválido."""
     if not isinstance(raw, dict):
         return None
     lat = _opt_float(raw.get('latitude', raw.get('lat')))
@@ -80,7 +65,6 @@ def _normalize_point(raw):
     if not (-90.0 <= lat <= 90.0) or not (-180.0 <= lng <= 180.0):
         return None
     accuracy = _opt_float(raw.get('accuracy'))
-    # El navegador entrega velocidad en m/s; se almacena en km/h
     speed_ms = _opt_float(raw.get('speed'))
     heading = _opt_float(raw.get('heading'))
     if heading is not None and not (0.0 <= heading <= 360.0):
@@ -96,7 +80,6 @@ def _normalize_point(raw):
 
 
 def public_run_payload(run: RouteRun) -> dict:
-    """Datos de un turno visibles para la ciudadanía (sin conductor ni placa)."""
     return {
         'id': run.id,
         'route': run.route_id,
@@ -133,7 +116,6 @@ def _send(payload: dict) -> None:
 
 
 def broadcast_run_state(run_id: int) -> None:
-    """Difunde inicio/pausa/reanudación (upserted) o fin (ended) de un turno."""
     def _flush():
         run = RouteRun.objects.select_related('route', 'truck').filter(pk=run_id).first()
         if run is None or run.status == 'finished':
@@ -144,10 +126,6 @@ def broadcast_run_state(run_id: int) -> None:
 
 
 def ingest_positions(run: RouteRun, raw_points) -> dict:
-    """
-    Procesa un lote de posiciones del conductor.
-    Devuelve contadores para que el cliente sepa qué se aceptó.
-    """
     if not isinstance(raw_points, list):
         raw_points = [raw_points]
     raw_points = raw_points[:MAX_BATCH]
@@ -217,7 +195,6 @@ def ingest_positions(run: RouteRun, raw_points) -> dict:
         run.last_speed_kmh = latest['speed_kmh']
         run.last_position_at = latest['ts']
 
-        # Solo la posición más reciente del lote viaja al mapa ciudadano
         if run.status == 'active':
             payload = {
                 'type': 'map.truck.position',

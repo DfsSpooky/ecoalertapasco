@@ -114,7 +114,6 @@ pub fn UserProfileModal(
     let is_loading = create_rw_signal(false);
     let error_msg = create_rw_signal(None::<String>);
 
-    // Sync reactive signal with native <dialog> Top Layer modal API
     create_effect(move |_| {
         let should_open = show_modal.get();
         if let Some(dialog_el) = dialog_ref.get() {
@@ -128,7 +127,6 @@ pub fn UserProfileModal(
         }
     });
 
-    // Fetch live profile stats whenever modal opens
     create_effect(move |_| {
         if show_modal.get() {
             if let Some(user) = current_user.get() {
@@ -195,12 +193,10 @@ pub fn UserProfileModal(
                 }
             }
         >
-            // Mobile iOS Sheet Grabber
             <div class="pt-2.5 pb-0.5 flex justify-center sm:hidden bg-[#F5F5F7]/90 shrink-0">
                 <div class="w-9 h-1 rounded-full bg-black/15"></div>
             </div>
 
-            // Apple Translucent Sheet Navigation Bar
             <header class="px-6 pt-3.5 sm:pt-5 pb-3.5 bg-[#F5F5F7]/88 backdrop-blur-xl border-b border-black/[0.06] flex items-center justify-between gap-4 shrink-0">
                 <div class="min-w-0">
                     <h2
@@ -228,7 +224,6 @@ pub fn UserProfileModal(
                 </button>
             </header>
 
-            // Scrollable Grouped Sheet Body
             <div class="px-5 sm:px-6 py-5 overflow-y-auto overscroll-contain space-y-5 text-[#1D1D1F] flex-1 min-h-0">
                 {move || {
                     if is_loading.get() && profile.get().is_none() {
@@ -264,7 +259,6 @@ pub fn UserProfileModal(
                         };
                         let remaining_pts = prof.next_level_points.saturating_sub(prof.eco_points);
 
-                        // Apple Activity Ring geometry (r = 19, circumference = 119.38)
                         let ring_circumference = 119.38_f64;
                         let visual_pct = if prof.eco_points == 0 { 3.5 } else { pct.max(5.0) };
                         let dash_offset = ring_circumference * (1.0 - visual_pct / 100.0);
@@ -290,7 +284,6 @@ pub fn UserProfileModal(
                         let unlocked_count = unlocked_medals.len();
 
                         view! {
-                            // 1. Hero Identity & Activity Ring Card (Apple Account + Fitness Style)
                             <section class="bg-white rounded-[22px] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.035),0_0_0_0.5px_rgba(0,0,0,0.06)]">
                                 <div class="flex items-center justify-between gap-4">
                                     <div class="flex items-center gap-3.5 min-w-0">
@@ -338,7 +331,6 @@ pub fn UserProfileModal(
                                         </div>
                                     </div>
 
-                                    // Right Score + Apple Activity Ring
                                     <div class="flex items-center gap-3 shrink-0">
                                         <div class="text-right">
                                             <span class="block text-[28px] sm:text-[32px] font-bold tracking-[-0.035em] tabular-nums text-[#1D1D1F] leading-none">
@@ -385,7 +377,6 @@ pub fn UserProfileModal(
                                     </div>
                                 </div>
 
-                                // Level Progress Bar (Hairline Separated)
                                 <div class="mt-4 pt-3.5 border-t border-black/[0.06] space-y-2">
                                     <div class="flex items-center justify-between text-[12px]">
                                         <span class="font-medium text-[#1D1D1F] flex items-center gap-1.5">
@@ -411,7 +402,6 @@ pub fn UserProfileModal(
                                 </div>
                             </section>
 
-                            // 2. Unified 4-Stat Apple Bento Strip (Hairline Divided, Zero Rainbow Boxes)
                             <section
                                 aria-label="Resumen de contribuciones"
                                 class="bg-white rounded-[20px] shadow-[0_2px_12px_rgba(0,0,0,0.035),0_0_0_0.5px_rgba(0,0,0,0.06)] grid grid-cols-2 sm:grid-cols-4 overflow-hidden"
@@ -469,7 +459,6 @@ pub fn UserProfileModal(
                                 </div>
                             </section>
 
-                            // 3. Apple Fitness Civic Awards Showcase
                             <section class="space-y-2.5">
                                 <div class="px-1 flex items-center justify-between">
                                     <h4 class="text-[13px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
@@ -561,7 +550,6 @@ pub fn UserProfileModal(
                                 </div>
                             </section>
 
-                            // 4. iOS Settings Inset Grouped List: How to Earn Eco-Points
                             <section class="space-y-2">
                                 <h4 class="px-1 text-[13px] font-semibold tracking-[-0.01em] text-[#1D1D1F]">
                                     "Cómo sumar Eco-Puntos"
@@ -640,7 +628,6 @@ pub fn UserProfileModal(
                                 </ul>
                             </section>
 
-                            // Botón para cerrar sesión desde el perfil (móvil y escritorio)
                             <div class="pt-1 pb-3">
                                 <button
                                     type="button"

@@ -82,13 +82,13 @@ impl EcoCategory {
     #[allow(dead_code)]
     pub fn color_hex(&self) -> &'static str {
         match self {
-            EcoCategory::Mineria => "#F59E0B",     // Amber
-            EcoCategory::Basura => "#10B981",      // Emerald
-            EcoCategory::Agua => "#0288D1",        // Blue
-            EcoCategory::Aire => "#8B5CF6",        // Purple
-            EcoCategory::Seguridad => "#4F46E5",   // Indigo
-            EcoCategory::Convivencia => "#EA580C", // Orange
-            EcoCategory::RiesgoUrbano => "#334155",// Slate
+            EcoCategory::Mineria => "#F59E0B",
+            EcoCategory::Basura => "#10B981",
+            EcoCategory::Agua => "#0288D1",
+            EcoCategory::Aire => "#8B5CF6",
+            EcoCategory::Seguridad => "#4F46E5",
+            EcoCategory::Convivencia => "#EA580C",
+            EcoCategory::RiesgoUrbano => "#334155",
         }
     }
 
@@ -162,9 +162,9 @@ impl EcoSeverity {
     #[allow(dead_code)]
     pub fn color_hex(&self) -> &'static str {
         match self {
-            EcoSeverity::Critico => "#EF4444", // Red 500
-            EcoSeverity::Medio => "#F59E0B",   // Amber 500
-            EcoSeverity::Bajo => "#10B981",    // Emerald 500
+            EcoSeverity::Critico => "#EF4444",
+            EcoSeverity::Medio => "#F59E0B",
+            EcoSeverity::Bajo => "#10B981",
         }
     }
 
@@ -340,10 +340,8 @@ pub struct AuthUser {
     pub is_staff: bool,
     #[serde(default)]
     pub is_superuser: bool,
-    /// Conductor de camión recolector (grupo `recolectores` en el backend)
     #[serde(default)]
     pub is_collector: bool,
-    /// Operador de Seguridad Ciudadana (grupo `serenazgo` en el backend)
     #[serde(default)]
     pub is_serenazgo: bool,
     #[serde(default)]
@@ -689,7 +687,6 @@ pub struct RouteStop {
     pub eta_offset_minutes: u32,
 }
 
-/// Ruta de recolección planificada por la autoridad (publicada desde `/api/routes/`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CollectionRoute {
     pub id: serde_json::Value,
@@ -886,7 +883,6 @@ pub struct UserProfile {
 }
 
 
-/// Turno abierto de un camión recolector, tal como lo ve la ciudadanía (sin conductor ni placa).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TruckRun {
     pub id: i64,
@@ -926,7 +922,6 @@ pub struct TruckPositionUpdate {
     pub at: Option<String>,
 }
 
-/// Turno visto por el propio conductor (`/api/runs/`).
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct DriverRun {
     pub id: i64,
@@ -961,7 +956,6 @@ pub struct DriverContext {
     pub open_run: Option<DriverRun>,
 }
 
-/// Estado del rastreador GPS en JS (`window.ecoTracker.state`).
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct TrackerStatus {
     #[serde(default)]
@@ -985,7 +979,6 @@ pub struct TrackerStatus {
 }
 
 
-/// Estado del editor de rutas en JS (`window.ecoRouteEditor`).
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct RouteEditorState {
     #[serde(default)]
@@ -1021,7 +1014,6 @@ pub struct EditorStop {
     pub eta_offset_minutes: u32,
 }
 
-/// Camión con datos completos (vista de autoridad en `/api/trucks/`).
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct FleetTruck {
     pub id: i64,

@@ -1,4 +1,3 @@
-# Stage 1: Compilar Frontend Rust + Leptos a WebAssembly optimizado para producción
 FROM rust:1-slim-bookworm AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -23,7 +22,6 @@ ENV BACKEND_URL=${BACKEND_URL}
 
 RUN trunk build --release
 
-# Stage 2: Servidor Nginx ligero con compresión Gzip para WebAssembly e inyección de BACKEND_URL
 FROM nginx:1.27-alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html

@@ -38,7 +38,6 @@ class Command(BaseCommand):
             ))
             return
 
-        # Datos de prueba para entorno local
         alerts_data = [
             {
                 'title': 'Relaves Mineros de Quiulacocha',
@@ -163,28 +162,26 @@ class Command(BaseCommand):
                 'created_offset_days': 8
             }
         ]
-        
+
         now = timezone.now()
         for data in alerts_data:
             offset = data.pop('created_offset_days')
             created_at = now - datetime.timedelta(days=offset)
-            
-            # Extraer campos de resolución si los hay
+
             res_comment = data.pop('resolution_comment', None)
             res_img = data.pop('resolution_image_url', None)
-            
+
             alert = Alert.objects.create(
                 **data
             )
-            
-            # Hack para poner fecha de creación exacta del pasado (auto_now_add lo sobreescribe en create)
+
             Alert.objects.filter(pk=alert.pk).update(created_at=created_at)
-            
+
             if data['status'] == 'solved':
                 Alert.objects.filter(pk=alert.pk).update(
                     resolution_comment=res_comment,
                     resolution_image_url=res_img,
                     resolved_at=created_at + datetime.timedelta(hours=6)
                 )
-                
+
         self.stdout.write(self.style.SUCCESS(f'Base de datos poblada con éxito con {len(alerts_data)} alertas.'))

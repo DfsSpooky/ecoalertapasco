@@ -3,10 +3,8 @@
 
 {% block content %}
 <div style="margin-bottom: 24px;">
-  <!-- TARJETA PRINCIPAL DEL CENTRO DE CONTROL GEMINI (DISEÑO ENTERPRISE SEMIREDONDEADO) -->
   <div style="background: #ffffff; border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: 0 1px 3px rgba(15,23,42,0.06); padding: 22px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a;">
-    
-    <!-- Encabezado con Insignias Elegantes -->
+
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px;">
       <div>
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -45,12 +43,10 @@
       </div>
     </div>
 
-    <!-- Formulario Unificado -->
     <form method="POST" action="" id="gemini-config-form">
       {% csrf_token %}
       <input type="hidden" name="action_type" value="save_gemini_config">
 
-      <!-- 0. INTERRUPTOR DE ACTIVACIÓN GENERAL DE GEMINI AI -->
       <div style="margin-bottom: 22px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
           <div>
@@ -67,7 +63,6 @@
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px;">
-          <!-- Opción Activado -->
           <label style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 6px; border: 1px solid {% if gemini_enabled %}#10b981{% else %}#cbd5e1{% endif %}; background: {% if gemini_enabled %}#ffffff{% else %}#f1f5f9{% endif %}; cursor: pointer; box-shadow: {% if gemini_enabled %}0 0 0 1px #10b981{% else %}none{% endif %};">
             <input type="radio" name="gemini_enabled" value="true" {% if gemini_enabled %}checked{% endif %} {% if not is_superuser %}disabled{% endif %} style="margin-top: 3px; accent-color: #10b981;">
             <div>
@@ -80,7 +75,6 @@
             </div>
           </label>
 
-          <!-- Opción Desactivado -->
           <label style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 6px; border: 1px solid {% if not gemini_enabled %}#ef4444{% else %}#cbd5e1{% endif %}; background: {% if not gemini_enabled %}#ffffff{% else %}#f1f5f9{% endif %}; cursor: pointer; box-shadow: {% if not gemini_enabled %}0 0 0 1px #ef4444{% else %}none{% endif %};">
             <input type="radio" name="gemini_enabled" value="false" {% if not gemini_enabled %}checked{% endif %} {% if not is_superuser %}disabled{% endif %} style="margin-top: 3px; accent-color: #ef4444;">
             <div>
@@ -95,7 +89,6 @@
         </div>
       </div>
 
-      <!-- 1. CLAVE DE API DE GOOGLE AI STUDIO -->
       <div style="margin-bottom: 20px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
           <label style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569;">
@@ -108,22 +101,22 @@
 
         <div style="display: flex; gap: 10px; align-items: center;">
           <div style="position: relative; flex: 1;">
-            <input 
-              type="password" 
-              name="gemini_api_key" 
+            <input
+              type="password"
+              name="gemini_api_key"
               id="input_gemini_api_key"
-              value="" 
-              placeholder="{% if has_gemini_key %}•••••••••••••••• (Clave activa en el servidor - Dejar en blanco para mantener){% else %}Pega aquí tu API Key (ejemplo: AIzaSy...){% endif %}" 
+              value=""
+              placeholder="{% if has_gemini_key %}•••••••••••••••• (Clave activa en el servidor - Dejar en blanco para mantener){% else %}Pega aquí tu API Key (ejemplo: AIzaSy...){% endif %}"
               {% if not is_superuser %}disabled{% endif %}
               style="width: 100%; box-sizing: border-box; padding: 9px 40px 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; outline: none; background: {% if not is_superuser %}#f8fafc{% else %}#ffffff{% endif %}; color: #0f172a; transition: border-color 0.2s ease;"
               onfocus="this.style.borderColor='#0288d1'"
               onblur="this.style.borderColor='#cbd5e1'"
             >
             {% if is_superuser %}
-            <button 
-              type="button" 
-              id="btn_toggle_visibility" 
-              onclick="toggleApiKeyVisibility()" 
+            <button
+              type="button"
+              id="btn_toggle_visibility"
+              onclick="toggleApiKeyVisibility()"
               title="Mostrar / Ocultar clave ingresada"
               style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 15px; color: #64748b; padding: 4px;"
             >
@@ -141,7 +134,6 @@
         </p>
       </div>
 
-      <!-- 2. SELECTOR DE MODELO CON TARJETAS SEMIREDONDEADAS ELEGANTES -->
       <div style="margin-bottom: 22px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
           <label style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569;">
@@ -151,7 +143,7 @@
             Se verifica automáticamente con el Handshake
           </span>
         </div>
-        
+
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px;" id="model-cards-container">
           {% for m in available_gemini_models %}
             <label class="model-choice-card" style="display: block; border: 1px solid {% if m.id == current_gemini_model %}#0288d1{% else %}#e2e8f0{% endif %}; background: {% if m.id == current_gemini_model %}#f8fbff{% else %}#ffffff{% endif %}; border-radius: 6px; padding: 12px 14px; cursor: pointer; transition: all 0.15s ease; box-shadow: {% if m.id == current_gemini_model %}0 0 0 1px #0288d1{% else %}none{% endif %};">
@@ -174,10 +166,9 @@
         </div>
       </div>
 
-      <!-- 3. BOTONES DE ACCIÓN (ESTILO ENTERPRISE SEMIREDONDEADO) -->
       <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 4px;">
-        <button 
-          type="button" 
+        <button
+          type="button"
           id="btn_do_handshake"
           onclick="runGeminiHandshake()"
           style="background: #0288d1; color: #ffffff; border: 1px solid #0277bd; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 1px 2px rgba(2,136,209,0.2); transition: background 0.15s ease;"
@@ -188,8 +179,8 @@
         </button>
 
         {% if is_superuser %}
-        <button 
-          type="submit" 
+        <button
+          type="submit"
           style="background: #ffffff; color: #15803d; border: 1px solid #86efac; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s ease;"
           onmouseover="this.style.background='#f0fdf4'; this.style.borderColor='#16a34a';"
           onmouseout="this.style.background='#ffffff'; this.style.borderColor='#86efac';"
@@ -208,7 +199,6 @@
       </div>
     </form>
 
-    <!-- 4. CONTENEDOR DE RESULTADO DEL HANDSHAKE (SEMIREDONDEADO) -->
     <div id="handshake_result_box" style="display: none; margin-top: 16px;"></div>
 
   </div>
@@ -271,7 +261,6 @@ function attachEnabledListeners() {
   });
 }
 
-// Inicializar listeners
 attachModelCardListeners();
 attachEnabledListeners();
 
@@ -318,11 +307,10 @@ async function runGeminiHandshake() {
     const data = await response.json();
     resultBox.style.display = 'block';
 
-    // 1. RENDERIZAR MODELOS SIEMPRE QUE SE HAYAN DETECTADO EN LA CUENTA
     if (data.detected_models && data.detected_models.length > 0) {
       const container = document.getElementById('model-cards-container');
       const activeChosen = data.tested_model || model;
-      
+
       container.innerHTML = data.detected_models.map(m => `
         <label class="model-choice-card" style="display: block; border: 1px solid ${m.id === activeChosen ? '#0288d1' : '#e2e8f0'}; background: ${m.id === activeChosen ? '#f8fbff' : '#ffffff'}; border-radius: 6px; padding: 12px 14px; cursor: pointer; transition: all 0.15s ease; box-shadow: ${m.id === activeChosen ? '0 0 0 1px #0288d1' : 'none'};">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
@@ -352,7 +340,6 @@ async function runGeminiHandshake() {
       }
     }
 
-    // 2. MOSTRAR TARJETA DE ESTADO CORRESPONDIENTE
     if (data.is_rate_limited) {
       resultBox.innerHTML = `
         <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 14px 16px;">
@@ -424,7 +411,6 @@ async function runGeminiHandshake() {
 }
 </script>
 
-<!-- SECCIÓN COLAPSABLE CON LA TABLA TÉCNICA (OPCIONAL) -->
 <details style="margin-top: 20px; border-top: 1px dashed #cbd5e1; padding-top: 12px;">
   <summary style="cursor: pointer; font-size: 11.5px; color: #64748b; font-weight: 600; outline: none;">
     🔧 Ver registros técnicos en base de datos (Vista avanzada de tabla)

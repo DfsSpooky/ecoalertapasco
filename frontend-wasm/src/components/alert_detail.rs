@@ -177,7 +177,6 @@ pub fn AlertDetail(
         selected_alert.with(|opt| opt.as_ref().map(|a| a.id.clone()))
     });
 
-    // Cargar evidencia privada protegida exclusivamente cuando el usuario es Serenazgo/Superadmin
     create_effect(move |_| {
         let alert_opt = selected_alert.get();
         let user_opt = current_user.get();
@@ -201,7 +200,6 @@ pub fn AlertDetail(
         }
     });
 
-    // Sync Bitácora <dialog> with show_history_modal signal
     create_effect(move |_| {
         let should_open = show_history_modal.get();
         if let Some(dialog_el) = history_dialog_ref.get() {
@@ -215,7 +213,6 @@ pub fn AlertDetail(
         }
     });
 
-    // Close history modal automatically if selected alert is cleared
     create_effect(move |_| {
         if selected_alert_id.get().is_none() && show_history_modal.get_untracked() {
             show_history_modal.set(false);
@@ -265,8 +262,6 @@ pub fn AlertDetail(
     };
 
     view! {
-        // Apple Maps Floating Inspector Card (Top-Right on Desktop to clear Zoom & Carousel; Bottom Sheet on Mobile)
-        // Keyed on active_alert_id so <article> only animates on case selection/switch, never on background polls or +1 clicks
         {move || active_alert_id.get().and_then(|aid| {
             let a = selected_alert.get_untracked()?;
             let severity_enum = a.severity;
@@ -303,12 +298,10 @@ pub fn AlertDetail(
                     aria-label="Detalle del caso ambiental"
                     class="apple-inspector-card fixed inset-x-0 bottom-0 md:inset-x-auto md:bottom-auto md:top-14 md:right-4 w-full md:w-[404px] max-h-[82vh] md:max-h-[calc(100vh-4.75rem)] z-40 bg-white/94 backdrop-blur-2xl backdrop-saturate-[1.8] rounded-t-[26px] md:rounded-[24px] shadow-[0_-16px_48px_rgba(0,0,0,0.16)] md:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.22),0_4px_18px_rgba(0,0,0,0.06),0_0_0_0.5px_rgba(0,0,0,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] flex flex-col overflow-hidden select-none"
                 >
-                    // Mobile Bottom-Sheet Grabber
                     <div class="pt-2.5 pb-0.5 flex justify-center md:hidden shrink-0">
                         <div class="w-9 h-1 bg-black/15 rounded-full"></div>
                     </div>
 
-                    // 1. Header Region
                     <header class="px-5 pt-3.5 md:pt-4 pb-3 shrink-0">
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -368,13 +361,11 @@ pub fn AlertDetail(
                         </h3>
                     </header>
 
-                    // 2. Scrollable Content Region
                     <div class="px-5 pb-3.5 overflow-y-auto overscroll-contain space-y-3.5 flex-1 min-h-0">
                         <p class="text-[13px] text-[#3C3C43]/90 leading-[1.5]">
                             {a.description}
                         </p>
 
-                        // Citizen Photo Gallery (1 or 2 photos) or Protected Serenazgo Evidence
                         {if hide_media_pub {
                             view! {
                                 {move || {
@@ -481,7 +472,6 @@ pub fn AlertDetail(
                             }
                         }}
 
-                        // Municipal Remediation Banner (When Solved)
                         {move || selected_alert.get().and_then(|cur| {
                             if cur.status != "solved" {
                                 return None;
@@ -529,7 +519,6 @@ pub fn AlertDetail(
                             })
                         })}
 
-                        // Apple Maps Inset Metadata Group (Location + Reporter + Date)
                         <div class="rounded-[16px] bg-[#F5F5F7]/95 ring-1 ring-inset ring-black/[0.045] divide-y divide-black/[0.055]">
                             <div class="px-3.5 py-2.5 flex items-start gap-2.5">
                                 <span class="w-6 h-6 rounded-[7px] bg-[#007AFF]/12 text-[#007AFF] flex items-center justify-center shrink-0 mt-0.5">
@@ -561,9 +550,7 @@ pub fn AlertDetail(
                         </div>
                     </div>
 
-                    // 3. Pinned Apple Maps Action Footer (100% Visible, Zero Horizontal Overflow)
                     <footer class="px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-4 bg-white/88 backdrop-blur-xl border-t border-black/[0.06] space-y-2 shrink-0">
-                        // Primary Civic Endorsement Button + Live Count Capsule
                         <button
                             type="button"
                             class=move || {
@@ -629,7 +616,6 @@ pub fn AlertDetail(
                             </span>
                         </button>
 
-                        // Quick Actions (Acta solo para Ambiental; Bitácora y WhatsApp para ambos)
                         <div class={if is_citizen_sec { "apple-inspector-actions grid grid-cols-2 gap-2" } else { "apple-inspector-actions grid grid-cols-3 gap-2" }}>
                             {(!is_citizen_sec).then(|| view! {
                                 <button
@@ -693,7 +679,6 @@ pub fn AlertDetail(
             })
         })}
 
-        // Apple QuickLook-Style Image Lightbox
         {move || lightbox_image.get().map(|img_url| view! {
             <div
                 class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-150 cursor-pointer"
@@ -719,7 +704,6 @@ pub fn AlertDetail(
             </div>
         })}
 
-        // Case History Timeline Modal (Native Top-Layer <dialog> in Apple Sequoia Style)
         <dialog
             node_ref=history_dialog_ref
             class="apple-modal-dialog apple-modal-dialog--sm select-none"

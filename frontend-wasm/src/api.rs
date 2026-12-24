@@ -24,7 +24,6 @@ fn is_private_lan_ipv4(host: &str) -> bool {
 }
 
 pub fn api_base_url() -> String {
-    // 1. Configuración inyectada en runtime mediante <meta name="ecoalerta-api-url" content="...">
     if let Some(win) = window() {
         if let Some(doc) = win.document() {
             if let Ok(Some(meta)) = doc.query_selector("meta[name='ecoalerta-api-url']") {
@@ -37,14 +36,12 @@ pub fn api_base_url() -> String {
         }
     }
 
-    // 2. Variable de entorno en tiempo de compilación (ej. BACKEND_URL en Coolify / Docker build)
     if let Some(compile_env) = option_env!("BACKEND_URL") {
         if let Some(resolved) = normalize_base_url(compile_env) {
             return resolved;
         }
     }
 
-    // 3. Resolución inteligente según origen real del navegador (Cero Mixed-Content en HTTPS)
     if let Some(win) = window() {
         let loc = win.location();
         let protocol = loc.protocol().unwrap_or_else(|_| "http:".to_string());
@@ -54,12 +51,10 @@ pub fn api_base_url() -> String {
             return "http://localhost:8000".to_string();
         }
 
-        // Pruebas locales en celular dentro de red LAN Wi-Fi por HTTP
         if protocol == "http:" && is_private_lan_ipv4(&hostname) {
             return format!("http://{}:8000", hostname);
         }
 
-        // Producción (HTTPS / Dominio público / Reverse Proxy): usar mismo origen por defecto
         if let Ok(origin) = loc.origin() {
             if !origin.is_empty() && origin != "null" {
                 return origin.trim_end_matches('/').to_string();
@@ -70,8 +65,6 @@ pub fn api_base_url() -> String {
     "http://localhost:8000".to_string()
 }
 
-/// Expone la URL base resuelta en `window.__ECOALERTA_API_BASE__` para que utilidades JS
-/// como el generador de Actas PDF y códigos QR apunten siempre al servidor real de producción.
 pub fn sync_js_api_base() {
     let base = api_base_url();
     if let Ok(escaped) = serde_json::to_string(&base) {
@@ -86,8 +79,6 @@ pub fn sync_url(etag: Option<&str>) -> String {
     }
 }
 
-/// Construye la URL WebSocket (`ws://` en HTTP local, `wss://` en HTTPS de producción)
-/// a partir de `api_base_url()`, adjuntando el token DRF si el ciudadano/autoridad inició sesión.
 pub fn ws_map_url(token: Option<&str>) -> String {
     let http_base = api_base_url();
     let ws_base = if let Some(rest) = http_base.strip_prefix("https://") {
@@ -215,7 +206,6 @@ pub fn run_start_url() -> String {
     format!("{}/api/runs/start/", api_base_url())
 }
 
-/// `action` ∈ {"pause", "resume", "finish"}
 pub fn run_action_url(run_id: i64, action: &str) -> String {
     format!("{}/api/runs/{}/{}/", api_base_url(), run_id, action)
 }

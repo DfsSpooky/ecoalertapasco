@@ -1,15 +1,3 @@
-"""
-Ajuste de rutas a la red vial con OSRM (Open Source Routing Machine).
-
-El editor de rutas envía los puntos de control que marcó la autoridad y el backend
-devuelve el trazo siguiendo las calles. Se consulta desde el servidor para:
-- poder cambiar de servidor OSRM sin recompilar el frontend (SystemConfig `osrm_url` o env `OSRM_URL`),
-- cachear resultados y no golpear el servidor en cada arrastre de un punto.
-
-IMPORTANTE: el servidor público `router.project-osrm.org` es solo de demostración
-(sin garantías, con límite de uso). En producción conviene levantar un OSRM propio
-con el extracto de Perú de OpenStreetMap.
-"""
 import hashlib
 import json
 import logging
@@ -28,7 +16,7 @@ MAX_OUTPUT_VERTICES = 2000
 
 
 class SnapError(Exception):
-    """Error presentable al usuario (servidor caído, sin ruta posible, etc.)."""
+    pass
 
 
 def osrm_base_url() -> str:
@@ -46,7 +34,6 @@ def _perpendicular_distance(pt, start, end):
 
 
 def simplify(points, tolerance):
-    """Ramer–Douglas–Peucker iterativo (tolerancia en grados; 0.00001 ≈ 1.1 m)."""
     if len(points) < 3:
         return list(points)
     keep = [False] * len(points)
@@ -76,10 +63,6 @@ def _fit_vertex_budget(points):
 
 
 def snap_waypoints(waypoints):
-    """
-    Devuelve `{"path": [[lat, lng], ...], "distance_m": float, "duration_s": float}`
-    siguiendo las calles entre los puntos de control (en orden).
-    """
     key = 'osrm_snap:' + hashlib.sha256(
         (osrm_base_url() + json.dumps(waypoints)).encode('utf-8')
     ).hexdigest()

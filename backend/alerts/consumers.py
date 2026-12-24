@@ -17,10 +17,6 @@ LIVE_MAP_GROUP = "ecoalerta_live"
 
 
 def _is_origin_allowed(headers: list[tuple[bytes, bytes]]) -> bool:
-    """
-    Valida la cabecera Origin en conexiones WebSocket de producción soportando
-    arquitecturas con subdominios separados (ej. ecoalerta.gob.pe -> wss://api.ecoalerta.gob.pe).
-    """
     if settings.DEBUG or getattr(settings, "CORS_ALLOW_ALL_ORIGINS", False):
         return True
 
@@ -30,7 +26,6 @@ def _is_origin_allowed(headers: list[tuple[bytes, bytes]]) -> bool:
             origin = v.decode("latin1").strip()
             break
 
-    # Clientes nativos / healthchecks sin cabecera Origin
     if not origin:
         return True
 
@@ -54,10 +49,6 @@ def _is_origin_allowed(headers: list[tuple[bytes, bytes]]) -> bool:
 
 @database_sync_to_async
 def resolve_token_user_id(raw_token: str) -> tuple[int | None, bool]:
-    """
-    Resuelve el ID de usuario autenticado a partir de un Token DRF.
-    Retorna `(user_id, is_invalid_token)`.
-    """
     cleaned = (raw_token or "").strip()
     if not cleaned:
         return None, False
@@ -70,10 +61,6 @@ def resolve_token_user_id(raw_token: str) -> tuple[int | None, bool]:
 
 @database_sync_to_async
 def build_map_snapshot(user_id: int | None) -> dict:
-    """
-    Construye el estado inicial completo del mapa personalizado para el usuario conectado,
-    sin consultas N+1.
-    """
     confirmed_ids: set[int] = set()
     if user_id is not None:
         confirmed_ids = set(
@@ -104,7 +91,6 @@ def build_map_snapshot(user_id: int | None) -> dict:
     )
     routes_data = CollectionRouteSerializer(routes_qs, many=True).data
 
-    # Import diferido: tracking importa LIVE_MAP_GROUP desde este módulo
     from .tracking import public_open_runs_queryset, public_run_payload
 
     truck_runs = [public_run_payload(r) for r in public_open_runs_queryset()]
@@ -120,11 +106,6 @@ def build_map_snapshot(user_id: int | None) -> dict:
 
 
 class MapLiveConsumer(AsyncJsonWebsocketConsumer):
-    """
-    Canal WebSocket full-duplex de tiempo real para EcoAlerta Cerro de Pasco (`ws/map/`).
-    Difunde instantáneamente nuevas denuncias, cambios de estado municipal, respaldos (+1)
-    y niveles de llenado de contenedores a todos los ciudadanos y autoridades conectadas.
-    """
 
     async def connect(self):
         if not _is_origin_allowed(self.scope.get("headers", [])):

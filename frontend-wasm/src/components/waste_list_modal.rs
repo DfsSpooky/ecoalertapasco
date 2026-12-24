@@ -25,10 +25,8 @@ pub fn WasteListModal(
             view! {
                 <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-in fade-in duration-150">
                     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border border-slate-200/90 p-5 shadow-[0_24px_64px_rgba(0,0,0,0.18)] max-h-[88vh] flex flex-col space-y-4">
-                        // Mobile Drag Pill
                         <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto -mt-1 mb-1 sm:hidden"></div>
 
-                        // Header
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div class="flex items-center space-x-2.5">
                                 <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center">
@@ -60,7 +58,6 @@ pub fn WasteListModal(
                             </button>
                         </div>
 
-                        // Filter Pills
                         <div class="flex items-center space-x-1.5 overflow-x-auto pb-1 text-xs">
                             <button
                                 class=move || {
@@ -112,20 +109,17 @@ pub fn WasteListModal(
                             </button>
                         </div>
 
-                        // Scrollable List (isolated reactivity avoids outer dialog unmounts)
                         <div class="overflow-y-auto flex-1 space-y-2.5 pr-1">
                             {move || {
                                 let (user_lat, user_lng) = current_gps_or_center.get();
                                 let mut list = waste_points.get();
 
-                                // Sort by proximity
                                 list.sort_by(|a, b| {
                                     let dist_a = haversine_distance_meters(user_lat, user_lng, a.latitude, a.longitude);
                                     let dist_b = haversine_distance_meters(user_lat, user_lng, b.latitude, b.longitude);
                                     dist_a.partial_cmp(&dist_b).unwrap_or(std::cmp::Ordering::Equal)
                                 });
 
-                                // Filter if requested
                                 let filter = selected_filter.get();
                                 let filtered_list: Vec<WastePoint> = list
                                     .into_iter()

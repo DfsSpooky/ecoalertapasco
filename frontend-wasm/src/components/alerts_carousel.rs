@@ -15,15 +15,13 @@ pub fn AlertsCarousel(
         }
     });
     let is_collapsed = create_rw_signal(is_mobile_init.get());
-    let visible_count = create_rw_signal(10); // Progressive batch loading: 10 items at a time
+    let visible_count = create_rw_signal(10);
 
-    // Reset pagination when the filtered alerts change
     create_effect(move |_| {
         let _ = filtered_alerts.get();
         visible_count.set(10);
     });
 
-    // Initialize touch and mouse drag-and-swipe whenever the carousel mounts or renders
     create_effect(move |_| {
         let _ = is_collapsed.get();
         let _ = visible_count.get();
@@ -58,13 +56,10 @@ pub fn AlertsCarousel(
     };
 
     view! {
-        // Hide carousel in report pin mode so map center remains clear
         {move || (!is_report_mode.get()).then(|| {
             view! {
                 <div class="absolute bottom-[3.75rem] md:bottom-2.5 left-2.5 right-2.5 md:left-3 md:right-3 z-20 pointer-events-none flex flex-col items-start gap-1 select-none transition-all duration-300">
-                    // 1. Carousel Header Controls (Unified with Navigation Controls)
                     <div class="flex items-center justify-between w-full pointer-events-auto">
-                        // Compact status & toggle pill
                         <button
                             class="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-[0_2px_8px_rgba(60,64,67,0.14)] border border-slate-200/90 text-slate-800 hover:text-emerald-700 flex items-center space-x-1.5 text-xs font-semibold transition hover:scale-[1.01] cursor-pointer"
                             on:click=move |_| is_collapsed.update(|v| *v = !*v)
@@ -89,7 +84,6 @@ pub fn AlertsCarousel(
                             }></i>
                         </button>
 
-                        // Quick Navigation Arrows & Counter (Header-integrated)
                         {move || (!is_collapsed.get() && total_count() > 1).then(|| view! {
                             <div class="flex items-center space-x-1 bg-white/95 backdrop-blur-md p-1 rounded-xl shadow-[0_2px_8px_rgba(60,64,67,0.14)] border border-slate-200/90 text-slate-600">
                                 <span class="px-1.5 text-[10px] font-mono font-bold text-slate-500 hidden sm:inline">
@@ -113,7 +107,6 @@ pub fn AlertsCarousel(
                         })}
                     </div>
 
-                    // 2. Horizontal Cards Track (Optimized batch rendering + Touch/Drag enabled)
                     {move || (!is_collapsed.get()).then(|| {
                         let all_alerts = filtered_alerts.get();
                         let total_len = all_alerts.len();
@@ -172,7 +165,6 @@ pub fn AlertsCarousel(
                                                                 move |_| fly_to_alert(&a_clone)
                                                             }
                                                         >
-                                                            // Compact Thumbnail
                                                             <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200/80 flex items-center justify-center relative">
                                                                 {if let Some(ref url) = img_opt {
                                                                     let u = url.clone();
@@ -188,7 +180,6 @@ pub fn AlertsCarousel(
                                                                 }}
                                                             </div>
 
-                                                            // Compact Content Details
                                                             <div class="flex-1 min-w-0 space-y-0.5">
                                                                 <div class="flex items-center justify-between text-[10px]">
                                                                     <div class="flex items-center space-x-1">
@@ -241,7 +232,6 @@ pub fn AlertsCarousel(
                                                     }
                                                 }).collect_view()}
 
-                                                // 3. Lazy Loading "Cargar más denuncias (+10)" Card
                                                 {has_more.then(|| {
                                                     view! {
                                                         <div

@@ -78,7 +78,6 @@ fn detect_initial_alert_id() -> Option<String> {
 
 #[component]
 fn App() -> impl IntoView {
-    // Production state: initialized strictly empty (zero mocks or assumptions; truth comes from server)
     let initial_domain = detect_initial_domain();
     let active_domain = create_rw_signal(initial_domain);
     let pending_open_alert_id = create_rw_signal(detect_initial_alert_id());
@@ -93,19 +92,15 @@ fn App() -> impl IntoView {
     let show_new_report_dialog = create_rw_signal(false);
     let show_mobile_report_options = create_rw_signal(false);
 
-    // Advanced filters
     let status_filter = create_rw_signal("todos".to_string());
     let days_filter = create_rw_signal(0u32);
 
-    // Inspection Report & Help Guide Modals
     let inspection_target = create_rw_signal(None::<EcoAlert>);
     let show_help_guide = create_rw_signal(false);
 
-    // Live critical alert early-warning banner (triggered ONLY by real incoming critical reports)
     let active_emergency_alert = create_rw_signal(None::<EcoAlert>);
     let authority_notifications = create_rw_signal(Vec::<AuthorityNotification>::new());
 
-    // Solid waste & truck routes layer state
     let waste_points = create_rw_signal(Vec::<WastePoint>::new());
     let collection_routes = create_rw_signal(Vec::<CollectionRoute>::new());
     let truck_runs = create_rw_signal(Vec::<TruckRun>::new());
@@ -114,16 +109,13 @@ fn App() -> impl IntoView {
     let selected_waste_point_id = create_rw_signal(None::<String>);
     let show_waste_list_modal = create_rw_signal(false);
 
-    // Authentication state
     let current_user = create_rw_signal(load_auth_session());
     let show_auth_dialog = create_rw_signal(false);
 
-    // Transparency Portal & Authority Dashboard & Profile Modals
     let show_transparency_portal = create_rw_signal(false);
     let show_authority_dashboard = create_rw_signal(false);
     let show_user_profile = create_rw_signal(false);
 
-    // Real-Time WebSocket + Fallback Telemetry State
     let sync_status = create_rw_signal(SyncStatus::Connecting);
     let ws_connected = create_rw_signal(false);
     let ws_failures = create_rw_signal(0u32);
@@ -132,14 +124,12 @@ fn App() -> impl IntoView {
     let last_ws_auth_token = create_rw_signal(None::<String>);
     let has_completed_initial_sync = create_rw_signal(false);
 
-    // HTTP ETag Safety-Net Fallback State (used ONLY if a corporate firewall blocks WebSockets)
     let last_etag = create_rw_signal(None::<String>);
     let http_fallback_in_flight = create_rw_signal(false);
     let last_http_fallback_ms = create_rw_signal(0.0f64);
 
     let ws_holder: Rc<RefCell<Option<ActiveWsConnection>>> = Rc::new(RefCell::new(None));
 
-    // Responsive sidebar state (starts collapsed on mobile screens < 768px, open on desktop)
     let is_sidebar_collapsed = create_rw_signal({
         if let Some(w) = web_sys::window() {
             if let Ok(width_val) = w.inner_width() {
@@ -152,12 +142,10 @@ fn App() -> impl IntoView {
         }
     });
 
-    // Expose resolved production API base URL to JS helpers (PDF QR verification)
     create_effect(move |_| {
         sync_js_api_base();
     });
 
-    // Escuchar eventos del Service Worker al tocar una notificación Push (eco-open-alert)
     create_effect(move |already_bound: Option<()>| {
         if already_bound.is_some() {
             return;
@@ -186,7 +174,6 @@ fn App() -> impl IntoView {
         }
     });
 
-    // Abrir automáticamente la denuncia solicitada vía URL (?alert_id=...) o notificación Push
     create_effect(move |_| {
         let Some(target_id) = pending_open_alert_id.get() else {
             return;
@@ -208,7 +195,6 @@ fn App() -> impl IntoView {
         }
     });
 
-    // Security guard: Ensure authority dashboard is closed if user logs out or lacks authority permissions
     create_effect(move |_| {
         let is_authority = current_user.get().map(|u| u.is_authority()).unwrap_or(false);
         if !is_authority && show_authority_dashboard.get() {
@@ -216,7 +202,6 @@ fn App() -> impl IntoView {
         }
     });
 
-    // Authoritative security sync: Validate token and refresh is_staff role from backend on startup
     create_effect(move |_| {
         if let Some(user) = current_user.get_untracked() {
             let token = user.token.clone();
@@ -262,7 +247,6 @@ fn App() -> impl IntoView {
         }
     });
 
-    // Safety-net HTTP conditional ETag sync (dormant while WebSocket is connected)
     let run_http_fallback_sync: Rc<dyn Fn()> = Rc::new(move || {
         if ws_connected.get_untracked() || http_fallback_in_flight.get_untracked() {
             return;
@@ -314,7 +298,6 @@ fn App() -> impl IntoView {
         });
     });
 
-    // Primary Real-Time Full-Duplex WebSocket Connection Manager
     let connect_ws: Rc<dyn Fn(bool)> = {
         let ws_holder = Rc::clone(&ws_holder);
         Rc::new(move |force_reconnect: bool| {
@@ -572,7 +555,6 @@ fn App() -> impl IntoView {
                     WsServerMessage::TruckRunUpserted { run } => {
                         truck_runs.update(|list| {
                             if let Some(existing) = list.iter_mut().find(|r| r.id == run.id) {
-                                // Conservar la última posición si el evento de estado llega sin ella
                                 let mut merged = run;
                                 if merged.last_latitude.is_none() {
                                     merged.last_latitude = existing.last_latitude;
@@ -639,7 +621,6 @@ fn App() -> impl IntoView {
         })
     };
 
-    // Connect on mount & seamlessly re-authenticate over the open WebSocket on login/logout
     {
         let connect_on_auth = Rc::clone(&connect_ws);
         let ws_holder_auth = Rc::clone(&ws_holder);
@@ -674,7 +655,6 @@ fn App() -> impl IntoView {
         });
     }
 
-    // WebSocket Supervisor (25s Keep-Alive Ping + Auto-Reconnect + Safety-Net HTTP Fallback + Network Listeners)
     {
         let connect_sup = Rc::clone(&connect_ws);
         let fallback_sup = Rc::clone(&run_http_fallback_sync);
@@ -693,7 +673,6 @@ fn App() -> impl IntoView {
                 move || {
                     let now = js_sys::Date::now();
                     if ws_connected.get_untracked() {
-                        // Send lightweight WebSocket heartbeat every 25s so reverse proxies never drop idle sockets
                         if now - last_ping_ms.get_untracked() >= 25_000.0 {
                             let guard = ws_holder_tick.borrow();
                             if let Some(ref conn) = *guard {
@@ -706,7 +685,6 @@ fn App() -> impl IntoView {
                         return;
                     }
 
-                    // WebSocket is currently disconnected: check visibility & online state
                     let is_hidden = web_sys::window()
                         .and_then(|w| w.document())
                         .map(|d| d.hidden())
@@ -719,7 +697,6 @@ fn App() -> impl IntoView {
                         connect_tick(false);
                     }
 
-                    // If WebSocket failed multiple times (e.g. corporate proxy blocking Upgrade), keep map live via HTTP ETag
                     if ws_failures.get_untracked() >= 2 && now - last_http_fallback_ms.get_untracked() >= 10_000.0 {
                         fallback_tick();
                     }
@@ -809,7 +786,6 @@ fn App() -> impl IntoView {
         })
     };
 
-    // Sincronizar cambio de mapa apartado (Ambiental <-> Seguridad Ciudadana) con URL y capas
     let ttl_tick = create_rw_signal(0u32);
     {
         let tick_cb = Closure::<dyn FnMut()>::new(move || {
@@ -855,7 +831,6 @@ fn App() -> impl IntoView {
         }
     });
 
-    // Reactive memo for filtered alerts (separado por mapa/dominio y excluyendo efímeras expiradas)
     let filtered_alerts = create_memo(move |_| {
         let _ = ttl_tick.get();
         let dom = active_domain.get();
@@ -915,7 +890,6 @@ fn App() -> impl IntoView {
 
     view! {
         <div class="w-screen h-screen flex flex-row overflow-hidden bg-slate-50 font-sans antialiased text-slate-900 relative">
-            // Floating Real-Time Critical Alert Banner
             <EmergencyBanner
                 active_emergency=active_emergency_alert
                 inspection_target=inspection_target
@@ -924,7 +898,6 @@ fn App() -> impl IntoView {
                 show_authority_dashboard=show_authority_dashboard
             />
 
-            // Command Center Sidebar
             <Sidebar
                 active_domain=active_domain
                 alerts=alerts
@@ -949,7 +922,6 @@ fn App() -> impl IntoView {
                 authority_notifications=authority_notifications
             />
 
-            // Map View
             <MapView
                 active_domain=active_domain
                 filtered_alerts=filtered_alerts
@@ -971,13 +943,11 @@ fn App() -> impl IntoView {
                 is_sidebar_collapsed=is_sidebar_collapsed
             />
 
-            // Modo Recolector (solo conductores del grupo `recolectores`)
             <CollectorPanel
                 current_user=current_user
                 show_panel=show_collector_panel
             />
 
-            // Alert Detail floating card
             <AlertDetail
                 alerts=alerts
                 selected_alert_id=selected_alert_id
@@ -986,7 +956,6 @@ fn App() -> impl IntoView {
                 inspection_target=inspection_target
             />
 
-            // Waste Point Detail floating card
             <WasteDetail
                 waste_points=waste_points
                 selected_waste_point_id=selected_waste_point_id
@@ -995,7 +964,6 @@ fn App() -> impl IntoView {
                 show_auth_dialog=show_auth_dialog
             />
 
-            // Waste List Modal
             <WasteListModal
                 waste_points=waste_points
                 show_waste_list_modal=show_waste_list_modal
@@ -1004,14 +972,12 @@ fn App() -> impl IntoView {
                 current_gps_or_center=report_center
             />
 
-            // Transparency Portal with Before/After comparison
             <TransparencyPortal
                 alerts=alerts
                 show_transparency_portal=show_transparency_portal
                 inspection_target=inspection_target
             />
 
-            // Authority Dashboard with SLA & Action Handlers
             <AuthorityDashboard
                 active_domain=active_domain
                 alerts=alerts
@@ -1027,7 +993,6 @@ fn App() -> impl IntoView {
                 authority_notifications=authority_notifications
             />
 
-            // Report Incident Dialog
             <ReportDialog
                 active_domain=active_domain
                 alerts=alerts
@@ -1038,31 +1003,25 @@ fn App() -> impl IntoView {
                 show_auth_dialog=show_auth_dialog
             />
 
-            // Authentication Dialog
             <AuthDialog
                 show_dialog=show_auth_dialog
                 current_user=current_user
             />
 
-            // Official Municipal Inspection Report & PDF Print Modal
             <InspectionReportModal
                 report_target=inspection_target
             />
 
-            // Citizen Help Guide Modal
             <HelpGuideModal
                 show_modal=show_help_guide
             />
 
-            // Citizen Profile & Eco-Points Ranking Modal
             <UserProfileModal
                 show_modal=show_user_profile
                 current_user=current_user
             />
 
-            // Mobile Bottom Navigation Bar (Modern Compact Thumb Navigation)
             <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 py-0.5 flex items-center justify-around safe-area-bottom select-none">
-                // 1. Explorar Mapa
                 <button
                     class="flex flex-col items-center justify-center py-0.5 px-2.5 rounded-xl text-slate-600 hover:text-emerald-700 active:scale-90 transition cursor-pointer"
                     on:click=move |_| {
@@ -1077,7 +1036,6 @@ fn App() -> impl IntoView {
                     <span class="text-[9px] font-bold mt-0.5">"Mapa"</span>
                 </button>
 
-                // 2. Acopio (en Ambiental) o Cambiar a Ambiental (en Seguridad)
                 {move || if active_domain.get() == AlertDomain::Ciudadana {
                     view! {
                         <button
@@ -1100,7 +1058,6 @@ fn App() -> impl IntoView {
                     }.into_view()
                 }}
 
-                // 3. Botón Central Hero Elevado: DENUNCIAR / CONFIRMAR
                 <button
                     class=move || {
                         if is_report_mode.get() {
@@ -1113,11 +1070,9 @@ fn App() -> impl IntoView {
                         if current_user.get().is_none() {
                             show_auth_dialog.set(true);
                         } else if is_report_mode.get() {
-                            // Si ya está ubicando en el mapa interactivo, confirma y abre el modal
                             show_mobile_report_options.set(false);
                             show_new_report_dialog.set(true);
                         } else {
-                            // En móvil: muestra las opciones claras de ubicación (Mapa o GPS)
                             show_mobile_report_options.set(true);
                         }
                     }
@@ -1136,7 +1091,6 @@ fn App() -> impl IntoView {
                     }}
                 </button>
 
-                // 4. Filtros & Estadísticas
                 <button
                     class="flex flex-col items-center justify-center py-0.5 px-2.5 rounded-xl text-slate-600 hover:text-emerald-700 active:scale-90 transition cursor-pointer"
                     on:click=move |_| {
@@ -1147,7 +1101,6 @@ fn App() -> impl IntoView {
                     <span class="text-[9px] font-bold mt-0.5">"Filtros"</span>
                 </button>
 
-                // 5. Mis Eco-Puntos / Perfil
                 <button
                     class="flex flex-col items-center justify-center py-0.5 px-2.5 rounded-xl text-slate-600 hover:text-emerald-700 active:scale-90 transition cursor-pointer"
                     on:click=move |_| {
@@ -1163,22 +1116,17 @@ fn App() -> impl IntoView {
                 </button>
             </nav>
 
-            // Mobile Interactive Report Options Drawer (Action Sheet)
             {move || show_mobile_report_options.get().then(|| {
                 view! {
                     <div class="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
-                        // Backdrop overlay
                         <div
                             class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
                             on:click=move |_| show_mobile_report_options.set(false)
                         ></div>
 
-                        // Drawer Sheet
                         <div class="relative z-10 bg-white rounded-t-3xl p-5 shadow-[0_-12px_40px_rgba(0,0,0,0.22)] border-t border-slate-200/90 space-y-4 animate-in slide-in-from-bottom duration-250 select-none">
-                            // Drag Handle
                             <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto -mt-1 mb-1"></div>
 
-                            // Header
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center space-x-2.5">
                                     <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center font-bold">
@@ -1201,9 +1149,7 @@ fn App() -> impl IntoView {
                                 </button>
                             </div>
 
-                            // Option Cards Container (Flat Apple Style)
                             <div class="space-y-2.5 pt-1">
-                                // Option 1: Posicionar en el Mapa Interactivo
                                 <button
                                     type="button"
                                     class="w-full p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/80 border border-slate-200 flex items-center space-x-3 text-left transition cursor-pointer shadow-2xs group"
@@ -1233,7 +1179,6 @@ fn App() -> impl IntoView {
                                     <i class="fa-solid fa-chevron-right text-slate-400 group-hover:text-slate-700 text-xs transition-transform group-hover:translate-x-0.5"></i>
                                 </button>
 
-                                // Option 2: Usar mi Ubicación GPS
                                 <button
                                     type="button"
                                     class="w-full p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200/80 border border-slate-200 flex items-center space-x-3 text-left transition cursor-pointer shadow-2xs group"
@@ -1265,7 +1210,6 @@ fn App() -> impl IntoView {
                                 </button>
                             </div>
 
-                            // Cancel Button
                             <button
                                 type="button"
                                 class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer"
